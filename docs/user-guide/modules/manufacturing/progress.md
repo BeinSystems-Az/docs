@@ -1,18 +1,18 @@
 ---
 title: İstehsalın gedişinə baxmaq
-sidebar_label: İstehsalın gedişi
+sidebar_label: Gediş
 ---
 
 # İstehsalın gedişinə baxmaq
 
-İstehsalın gedişi səhifəsi açıq istehsal sifarişlərinin mərhələsini və qeyd edilmiş son əməliyyatları izləmək üçündür.
+**Gediş** istehsal sifarişlərinin və sifarişsiz istehsal sənədlərinin cari mərhələsini göstərir. **Nə gözlənilir** sütununda işi saxlayan səbəb görünür.
 
 ## İstifadə qaydası
 
-1. **İstehsalat → İstehsalın gedişi** səhifəsini açın.
-2. Səhifədə olan tarix, sifariş, məhsul və vəziyyət filtrlərindən istifadə edərək lazımi işi tapın.
-3. Sifariş sətrini açıb material sərfi, mərhələ və hazır məhsul çıxışı üzrə son qeydləri yoxlayın.
-4. Konkret addımı tamamlamaq üçün həmin **İstehsal sifarişləri** səhifəsini açıb oradakı uyğun əməliyyatı icra edin.
+1. **İstehsalat → İstehsal prosesləri → Gediş** səhifəsini açın.
+2. **Gediş** görünüşündə sənədi tapın. **Cari mərhələ** və **Nə gözlənilir** sütunlarını yoxlayın.
+3. Uyğun əməliyyatı icra etmək üçün həmin sətri açın.
+4. Tapşırığı və ya yoxlamanı tapmaq üçün, icazəniz varsa, **İş tapşırıqları** və ya **Keyfiyyət yoxlamaları** görünüşünə keçin.
 
    > **Şəkil əlavə ediləcək —** `media/user-guide/manufacturing/progress/images/screen-01.png`: Sifarişin cari mərhələsi və son icra məlumatı.
 
@@ -20,7 +20,7 @@ sidebar_label: İstehsalın gedişi
 
 | Termin | Bu səhifədəki mənası |
 | --- | --- |
-| İstehsalın gedişi | Sifarişlərin cari icra vəziyyətini göstərən monitorinq səhifəsidir. |
+| Gediş | Açıq sifarişlərin və sifarişsiz istehsal sənədlərinin icra vəziyyətini göstərir. |
 | Mərhələ | İstehsal marşrutundakı tamamlanmalı iş addımıdır. |
 
 ## FAQ

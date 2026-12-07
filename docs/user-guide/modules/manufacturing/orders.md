@@ -13,11 +13,11 @@ sidebar_label: İstehsal sifarişləri
 
 1. **İstehsalat → İstehsal sifarişləri** bölməsinə keçin və **Yeni** seçin.
 
-2. **Filial**, **Sifariş №**, istehsala aid **Çıxış anbarı** və **Giriş anbarı**nı göstərin. Aktiv **Resept** seçin; resept material və hazır məhsul tərkibini doldurarsa, miqdarları plana uyğun yoxlayın.
+2. **Filial**, **Sifariş №**, istehsala aid **Çıxış anbarı** və **Giriş anbarı**nı göstərin. Aktiv **Tərkib** seçin. Doldurulan material və hazır məhsul miqdarlarını yoxlayın.
 
 3. Plan partiya miqdarını, tarixləri və lazım olan qeyd/lokasiyaları daxil edin. **Məhsullar və tərkib** səhifəsində planlanan çıxış və materialları yoxlayın.
 
-   > **Şəkil əlavə ediləcək —** `media/user-guide/manufacturing/orders/images/screen-01.png`: İstehsal sifarişində filial, anbarlar, resept və material/çıxış planı.
+   > **Şəkil əlavə ediləcək —** `media/user-guide/manufacturing/orders/images/screen-01.png`: İstehsal sifarişində filial, anbarlar, tərkib və material/çıxış planı.
 
 ### Sifarişi təsdiqləyib faktiki icranı qeyd edin
 
@@ -47,9 +47,9 @@ sidebar_label: İstehsal sifarişləri
 
 Xeyr. Təsdiq istehsal planını icraya açır. Faktiki çıxışı qeydə alıb **Partiyanı anbara qəbul et** əməliyyatını tamamlayın.
 
-### Resept seçiləndə materiallar dəyişdirilə bilər?
+### Tərkib seçiləndə materiallar dəyişdirilə bilər?
 
-Resept sifarişdə başlanğıc tərkibi doldurur. İcazə və sifariş vəziyyətindən asılı olaraq plan materialını düzəltmək və ya faktiki sərfi ayrıca daxil etmək imkanı ola bilər.
+Tərkib seçiləndə materiallar və hazır məhsullar sifarişə köçürülür. İcazə və sifariş vəziyyətindən asılı olaraq plan materialını düzəltmək və ya faktiki sərfi ayrıca daxil etmək imkanı ola bilər.
 
 ### Faktiki sərf plan miqdarından fərqli olsa nə etməliyəm?
 

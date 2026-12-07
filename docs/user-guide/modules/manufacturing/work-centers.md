@@ -9,10 +9,10 @@ sidebar_label: İş mərkəzləri
 
 ## İstifadə qaydası
 
-1. **İstehsalat → Məlumat kitabçası → İş mərkəzləri** səhifəsini açıb **Yeni** seçin.
+1. **Ayarlar → İstehsalat → İş mərkəzləri** səhifəsini açıb **Yeni** seçin.
 2. İş mərkəzinin formasında tələb olunan ad və tanıdıcı məlumatları daxil edin.
 3. İstifadə olunacaqsa iş mərkəzini aktiv saxlayıb yadda saxlayın.
-4. **Marşrutlar** formasında yeni iş mərkəzinin seçilə bildiyini yoxlayın.
+4. **İstehsal marşrutları** formasında yeni iş mərkəzinin seçilə bildiyini yoxlayın.
 
    > **Şəkil əlavə ediləcək —** `media/user-guide/manufacturing/work-centers/images/screen-01.png`: İş mərkəzi yaratma forması və marşrutda seçim.
 

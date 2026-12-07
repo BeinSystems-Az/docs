@@ -9,11 +9,20 @@ Davamiyyət səhifəsi əməkdaşın seçilmiş tarixdə işdə, yoxluqda və ya
 
 ## İstifadə qaydası
 
-1. **HR → Davamiyyət** səhifəsini açın və **Ay** filtrində işlədiyiniz ayı seçin.
+1. **İnsan resursları → Davamiyyət** səhifəsini açın və **Ay** filtrində işlədiyiniz ayı seçin.
 2. Yeni qeyd yaradın, **Əməkdaş** və **Tarix** sahələrini doldurun.
 3. **Status** sahəsində **İşdə**, **Yoxdur** və ya **İzinli** seçin. Lazım olduqda **Qeyd** əlavə edin.
 4. Qeydi yadda saxlayın və siyahıda əməkdaş, tarix və statusun düzgün olduğunu yoxlayın.
 5. Fayl çıxarmaq lazımdırsa **CSV** düyməsini seçib endirilən məlumatın ayını yoxlayın.
+
+### Ayı bağlayıb saatlıq maaş hesabını hazırlamaq
+
+1. **Giriş–çıxış və ayın yekunu** düyməsini seçin. Seçdiyiniz ay yeni səhifədə açılır.
+2. Giriş–çıxış saatlarını yoxlayın. Yarımçıq və ya səhv qeyd varsa **Düzəlt** seçin və səbəbi yazın.
+3. Ayın yekunu hazır olduqda **Ayı bağla** düyməsini seçin. **Davamiyyət üzrə maaş hesabını aç** keçidindən ilkin hesabı yaradıb yoxlayın.
+4. **Hesabı təsdiqlə** düyməsini seçəndən sonra **Əməkhaqqına keç** ilə seçilmiş ayın [əməkhaqqı səhifəsini](./payroll) açın.
+
+Bu əməliyyatlar üçün davamiyyət dövrü və maaş hesabı üzrə müvafiq icazələr tələb olunur.
 
    > **Şəkil əlavə ediləcək —** `media/user-guide/hr/attendance/images/screen-01.png`: Ay filtri və əməkdaş/tarix/status sütunları.
 
@@ -33,4 +42,4 @@ Səhifədə seçilmiş **Ay** üzrə məlumatı ixrac edir. Endirilən faylın a
 
 ### Davamiyyət qeydi maaşı avtomatik hesablayır?
 
-Maaş hesablaması ayrıca **Maaşlar və ödənişlər** səhifəsində hazırlanır. Hesablamadan əvvəl əməkdaşın davamiyyətini yoxlayın.
+Saatlıq maaş üçün ayı bağlayıb davamiyyət üzrə hesabı təsdiqləyin. Yekun maaş sənədi **Əməkhaqqı** səhifəsində hazırlanır.

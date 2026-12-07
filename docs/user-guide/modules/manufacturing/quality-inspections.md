@@ -9,7 +9,7 @@ Keyfiyyət yoxlaması məhsul və ya istehsal mərhələsinin nəticəsini pland
 
 ## İstifadə qaydası
 
-1. **İstehsalat → Keyfiyyət yoxlamaları** səhifəsini açıb yoxlama qeydini tapın və ya **Yeni** seçin.
+1. **İstehsalat → İstehsal prosesləri → Keyfiyyət yoxlamaları** bölməsində yoxlama qeydini tapın.
 2. Yoxlamanı aid olduğu istehsal sifarişi, məhsul və keyfiyyət planı ilə əlaqələndirin.
 3. Plandakı hər meyar üçün faktiki ölçmə/nəticəni daxil edin.
 4. Uyğunsuzluq varsa nəticə və qeyd sahəsində səbəbi yazın.
@@ -29,7 +29,7 @@ Keyfiyyət yoxlaması məhsul və ya istehsal mərhələsinin nəticəsini pland
 
 ### Yoxlama nəticəsi sifarişi avtomatik dayandırır?
 
-Yoxlamanın sifarişə təsirini **İstehsalın gedişi** və sifariş statusunda yoxlayın; nəticəni ayrıca qiymətləndirin.
+Yoxlamanın sifarişə təsirini **İstehsal prosesləri → Gediş** görünüşündə və sifarişin statusunda yoxlayın.
 
 ### Planda istifadə edilən meyar yoxdur?
 
