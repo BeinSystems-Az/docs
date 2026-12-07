@@ -253,12 +253,15 @@ module.exports = {
           {type: 'doc', id: 'user-guide/modules/finance/debts', label: 'Borclar'},
           {type: 'doc', id: 'user-guide/modules/finance/accounts', label: 'Hesablar'},
         ]},
-        {type: 'category', label: 'HR', collapsed: true, items: [
+        {type: 'category', label: 'İnsan resursları', collapsed: true, items: [
           {type: 'doc', id: 'user-guide/modules/hr/employees', label: 'Əməkdaşlar'},
+          {type: 'doc', id: 'user-guide/modules/hr/personnel-documents', label: 'Kadr sənədləri'},
           {type: 'doc', id: 'user-guide/modules/hr/attendance', label: 'Davamiyyət'},
-          {type: 'doc', id: 'user-guide/modules/hr/jobs', label: 'Vəzifələr'},
-          {type: 'doc', id: 'user-guide/modules/hr/departments', label: 'Şöbələr'},
-          {type: 'doc', id: 'user-guide/modules/hr/payroll', label: 'Maaşlar və ödənişlər'},
+          {type: 'doc', id: 'user-guide/modules/hr/payroll', label: 'Əməkhaqqı'},
+          {type: 'category', label: 'Konfiqurasiya', collapsed: true, items: [
+            {type: 'doc', id: 'user-guide/modules/hr/jobs', label: 'Vəzifələr'},
+            {type: 'doc', id: 'user-guide/modules/hr/departments', label: 'Şöbələr'},
+          ]},
         ]},
         {type: 'category', label: 'Mühasibatlıq', collapsed: true, items: [
           {type: 'doc', id: 'user-guide/modules/accounting/entries', label: 'Əməliyyat jurnalı'},
@@ -283,17 +286,15 @@ module.exports = {
           {type: 'doc', id: 'user-guide/modules/restaurant/tables', label: 'Masalar'},
         ]},
         {type: 'category', label: 'İstehsalat', collapsed: true, items: [
-          {type: 'doc', id: 'user-guide/modules/manufacturing/productions', label: 'İstehsal'},
+          {type: 'doc', id: 'user-guide/modules/manufacturing/productions', label: 'İstehsal sənədləri'},
           {type: 'doc', id: 'user-guide/modules/manufacturing/orders', label: 'İstehsal sifarişləri'},
-          {type: 'doc', id: 'user-guide/modules/manufacturing/reports', label: 'İstehsalat hesabatları'},
-          {type: 'doc', id: 'user-guide/modules/manufacturing/progress', label: 'İstehsalın gedişi'},
-          {type: 'doc', id: 'user-guide/modules/manufacturing/quality-inspections', label: 'Keyfiyyət yoxlamaları'},
-          {type: 'category', label: 'Məlumat kitabçası', collapsed: true, items: [
-            {type: 'doc', id: 'user-guide/modules/manufacturing/boms', label: 'BOM və formulalar'},
-            {type: 'doc', id: 'user-guide/modules/manufacturing/routings', label: 'Marşrutlar'},
-            {type: 'doc', id: 'user-guide/modules/manufacturing/work-centers', label: 'İş mərkəzləri'},
-            {type: 'doc', id: 'user-guide/modules/manufacturing/quality-plans', label: 'Keyfiyyət planları'},
+          {type: 'doc', id: 'user-guide/modules/manufacturing/boms', label: 'Tərkiblər'},
+          {type: 'category', label: 'İstehsal prosesləri', collapsed: true, items: [
+            {type: 'doc', id: 'user-guide/modules/manufacturing/processes', label: 'Proseslər'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/progress', label: 'Gediş'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/quality-inspections', label: 'Keyfiyyət yoxlamaları'},
           ]},
+          {type: 'doc', id: 'user-guide/modules/manufacturing/reports', label: 'Hesabatlar'},
         ]},
         {type: 'category', label: 'Ayarlar', collapsed: true, items: [
           {type: 'category', label: 'Sistem', collapsed: true, items: [
@@ -349,7 +350,10 @@ module.exports = {
             {type: 'doc', id: 'user-guide/modules/platform/settings/restaurant-general', label: 'Ayarlar'},
           ]},
           {type: 'category', label: 'İstehsalat', collapsed: true, items: [
-            {type: 'doc', id: 'user-guide/modules/platform/settings/manufacturing-general', label: 'Ayarlar'},
+            {type: 'doc', id: 'user-guide/modules/platform/settings/manufacturing-general', label: 'Ümumi ayarlar'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/routings', label: 'İstehsal marşrutları'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/work-centers', label: 'İş mərkəzləri'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/quality-plans', label: 'Keyfiyyət planları'},
           ]},
           {type: 'category', label: 'Təşkilat', collapsed: true, items: [
             {type: 'doc', id: 'user-guide/modules/platform/settings/company', label: 'Şirkət məlumatları'},
