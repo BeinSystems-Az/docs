@@ -4,17 +4,23 @@ title: İş qrafikləri
 
 # İş qrafikləri
 
+Əməkdaşın müəyyən tarixdən qüvvəyə minən həftəlik iş saatları. Tabel və maaş hesablamasında plan vaxtı buradan götürülür. Hər yeni qrafik yeni versiya kimi əlavə olunur.
+
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · uyğun resurs permission-ı
+Integration token · `hr_schedules` · HR modulu aktiv olmalıdır
 :::
 
 ## Field-lər
 
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `employee_id` | UUID | Qrafikin Employee-si. |
-| `effective_from` | dəyər | Qrafikin qüvvəyə minmə tarixi. |
-| `days` | dəyər | Həftə günü üzrə iş və fasilə saatları. |
+| `id` | UUID | Qrafik versiyasının identifikatorudur. |
+| `employee_id` | UUID | Əməkdaş. Məcburidir. |
+| `effective_from` | date | Qüvvəyə minmə tarixi (`Y-m-d`). Məcburidir; eyni tarixdən ikinci qrafik olmaz. |
+| `days` | object | Açar həftə günüdür (`1` bazar ertəsi … `7` bazar). Ən azı bir gün məcburidir. |
+| `days.*.start`, `days.*.end` | string | İşin başlama və bitmə saatı, `HH:mm`. Bitmə başlamadan kiçikdirsə, növbə gecəyə keçir. |
+| `days.*.break_start`, `days.*.break_end` | string/null | Fasilə; ikisi birlikdə göndərilir və iş saatlarının içində olmalıdır. |
+| `days.*.reduced_norm` | boolean | Opsional; günün qısaldılmış norma ilə işləndiyini bildirir. |
 
 ## Endpointlər
 
@@ -22,14 +28,18 @@ title: İş qrafikləri
 
 **Endpoint** · `GET /api/v1/hr/schedules`
 
-Əməkdaşın tarixdən qüvvədə olan həftəlik saat planını saxlayır.
+Əməkdaşın bütün qrafik versiyalarını yenidən köhnəyə sıralı qaytarır.
+
+**İcazə** · `hr_schedules.read`
+
+Query: `employee_id` (UUID, məcburi).
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
@@ -45,26 +55,41 @@ title: İş qrafikləri
 {
   "status": "success",
   "message": null,
-  "data": []
+  "data": [
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "employee_id": "33333333-3333-4333-8333-333333333333",
+      "effective_from": "2026-08-01",
+      "days": {
+        "1": {
+          "start": "09:00",
+          "end": "18:00",
+          "break_start": "13:00",
+          "break_end": "14:00"
+        }
+      }
+    }
+  ]
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `422` — input və ya domain qaydası pozulur.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur və ya əməkdaş görünmür; `422` — `employee_id` yoxdur.
 
-**Biznes təsiri** · Yoxdur; məlumat oxunur.
-
-### Qrafik versiyası əlavə et
+### Qrafik əlavə et
 
 **Endpoint** · `POST /api/v1/hr/schedules`
 
-Əməkdaşın tarixdən qüvvədə olan həftəlik saat planını saxlayır.
+Yeni qrafik versiyası yaradır.
+
+**İcazə** · `hr_schedules.create`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
@@ -105,6 +130,4 @@ title: İş qrafikləri
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · Qrafiklər effective_from tarixindən tətbiq olunur; bağlanmış aylara təsir edən versiya rədd edilir.
+**Xətalar** · `403` — icazə yoxdur; `422` — saat formatı səhvdir, fasilə iş saatlarından kənardır, bu tarixdən qrafik artıq var, ay üçün maaş təsdiqlənib, ya da əməkdaş kadr sənədləri ilə idarə olunur (qrafik kadr sənədi ilə dəyişdirilməlidir).

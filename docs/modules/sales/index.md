@@ -11,5 +11,5 @@ Bu modulun API resursları aşağıdadır. Endpoint kontraktı üçün resurs s�
 
 | Resurs | Nə üçün istifadə olunur |
 | --- | --- |
-| [Satış sifarişləri](../../api/sales/orders) | Satış sifarişləri üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Satış qəbzləri](../../api/sales/receipts) | Satış qəbzləri üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
+| [Satış sifarişləri](../../api/sales/orders) | Müştəri sifarişi yaratmaq, təsdiqləmək və ləğv etmək. |
+| [Satış qəbzləri](../../api/sales/receipts) | Malın satışı, anbardan çıxış və müştəri borcu; avans tətbiqi. |

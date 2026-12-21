@@ -4,17 +4,24 @@ title: Kadr sənədləri
 
 # Kadr sənədləri
 
-Filial və sənəd növü üzrə oxu hüququ olan kadr sənədlərinin səhifələnmiş siyahısını qaytarır.
+Bütün kadr sənədlərinin (əmək müqaviləsi, işə qəbul, kadr dəyişikliyi, məzuniyyət, xitam) ümumi jurnalı. Yalnız oxu üçündür.
+
+:::info Kontekst
+Integration token · filial konteksti · `hr_personnel_journal`, `hr_payroll_runs.read` · HR modulu aktiv olmalıdır
+:::
 
 ## Field-lər
 
-| Field | Tip | Məna |
+| Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `id` | UUID | Mövcud kadr sənədinin identifikatoru. |
-| `kind` | string | Kadr sənədinin növü. |
-| `state` | string | Sənədin cari statusu. |
-| `effective_from` | date | Sənədin qüvvəyə minmə tarixi. |
-| `record_path` | string | Sənədin ERP-də açıldığı ünvan. |
+| `id` | UUID | Kadr sənədinin identifikatorudur. |
+| `name` | string/null | Sənəd nömrəsi. |
+| `date` | date | Sənəd tarixi. |
+| `effective_from` | date | Qüvvəyə minmə tarixi. |
+| `kind` | string | `contract`, `hiring`, `change`, `leave`, `termination`. |
+| `state` | string | `draft` və ya `posted`. |
+| `employee_id`, `employee_name` | UUID, string | Əməkdaş. |
+| `record_path` | string | Sənədin öz resursundakı yolu, məs. `/hirings/{id}` → `GET /api/v1/hr/hirings/{id}`. |
 
 ## Endpointlər
 
@@ -22,17 +29,25 @@ Filial və sənəd növü üzrə oxu hüququ olan kadr sənədlərinin səhifəl
 
 **Endpoint** · `GET /api/v1/hr/personnel-documents`
 
-**İcazə** · `hr_personnel_journal.read` və `hr_payroll_runs.read`. Nəticə hər sənəd növünün oxu hüququ və giriş verilmiş filiallarla məhdudlaşır.
+Tarixə görə yenidən köhnəyə sıralı, səhifələnmiş siyahı qaytarır.
 
-`kind` üçün `contract`, `hiring`, `change`, `leave`, `termination`, `state` üçün `draft` və `posted` dəyərləri qəbul olunur. `employee_id` UUID formatındadır. Nömrə və ad üzrə axtarış üçün `q` parametrindən istifadə edin.
+**İcazə** · `hr_personnel_journal.read` və `hr_payroll_runs.read` (tam əhatə ilə). Nəticə yalnız tam oxu hüququ olan sənəd növləri və icazəli filiallarla məhdudlaşır.
+
+Query: `kind`, `state`, `employee_id` (birbaşa və ya `filter[kind]` formasında); `q` (və ya `search`) — sənəd nömrəsi və əməkdaş adı üzrə axtarış, maks. 255; `page`, `per_page`.
 
 **Request JSON**
 
 ```json
 {
-  "headers": {"Authorization": "Bearer <token>"},
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
   "path": {},
-  "query": {"kind": "hiring", "state": "posted", "page": 1},
+  "query": {
+    "kind": "hiring",
+    "state": "posted",
+    "page": 1
+  },
   "body": {}
 }
 ```
@@ -45,20 +60,20 @@ Filial və sənəd növü üzrə oxu hüququ olan kadr sənədlərinin səhifəl
   "message": null,
   "data": [
     {
-      "id": "320f3bac-bf94-4eaf-ba2d-f087a3dfe14f",
+      "id": "88888888-8888-4888-8888-888888888888",
       "name": "HR/IN/2026/000001",
       "date": "2026-11-01",
       "effective_from": "2026-11-02",
       "kind": "hiring",
       "state": "posted",
-      "employee_id": "310f3bac-bf94-4eaf-ba2d-f087a3dfe14f",
+      "employee_id": "22222222-2222-4222-8222-222222222222",
       "employee_name": "Sınaq əməkdaşı",
-      "record_path": "/hirings/320f3bac-bf94-4eaf-ba2d-f087a3dfe14f"
+      "record_path": "/hirings/88888888-8888-4888-8888-888888888888"
     }
   ],
   "links": {
-    "first": "https://api.example.com/api/v1/hr/personnel-documents?page=1",
-    "last": "https://api.example.com/api/v1/hr/personnel-documents?page=1",
+    "first": "https://erp.example.test/api/v1/hr/personnel-documents?page=1",
+    "last": "https://erp.example.test/api/v1/hr/personnel-documents?page=1",
     "prev": null,
     "next": null
   },
@@ -66,7 +81,7 @@ Filial və sənəd növü üzrə oxu hüququ olan kadr sənədlərinin səhifəl
     "current_page": 1,
     "from": 1,
     "last_page": 1,
-    "path": "https://api.example.com/api/v1/hr/personnel-documents",
+    "path": "https://erp.example.test/api/v1/hr/personnel-documents",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -74,4 +89,4 @@ Filial və sənəd növü üzrə oxu hüququ olan kadr sənədlərinin səhifəl
 }
 ```
 
-**Xətalar** · `403` — səlahiyyət və ya filial girişi yoxdur. `422` — parametrin dəyəri etibarsızdır.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə və ya filial icazəsi yoxdur; `422` — parametr dəyəri səhvdir.

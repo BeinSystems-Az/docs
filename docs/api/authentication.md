@@ -1,39 +1,44 @@
 ---
 sidebar_position: 1
+title: Autentifikasiya
 ---
 
-# Autentifikasiya və kontekst
+# Autentifikasiya
 
-Qorunan `v1` endpointləri Bearer credential tələb edir:
+## Integration token
+
+Hər sorğuda integration token göndərin:
 
 ```http
-Authorization: Bearer <token>
+Authorization: Bearer bei_int_<public-id>.<secret>
 ```
 
-Backend credential-dan tenant və istifadəçini müəyyən edir, sonra PostgreSQL tenant schema-sını aktivləşdirir. İki Bearer credential növü dəstəklənir:
+- Token-i ERP administratoru **Şirkətim → İnteqrasiyalar** bölməsində yaradır və sizə verir. Token yalnız yaradılanda bir dəfə göstərilir; itərsə yenisi yaradılır.
+- Token bir ERP istifadəçisinə bağlıdır və həmin istifadəçinin icazələri ilə işləyir. Hər endpoint-in lazım olan icazəsi resurs səhifəsində **İcazə** sətrində göstərilib.
+- Token-in sorğu limiti (dəqiqədə), bitmə tarixi ola bilər və istənilən vaxt ləğv edilə bilər.
+- Şirkət token-dən avtomatik müəyyən olunur; əlavə header lazım deyil.
 
-- JWT — xarici autentifikasiya sistemindən gələn istifadəçi tokenidir.
-- Integration token — `bei_int_<public-id>.<secret>` formatında opaque tokendir. Integration client yaradılarkən və ya rotate edilərkən verilir, bağlı istifadəçinin permission-larını daşıyır, öz rate limit-i və expiry/revoke qaydası var.
+Token-i gizli saxlayın, brauzer kodunda və ya açıq repozitoriyada saxlamayın.
 
-Integration token üçün əlavə `X-Tenant-Account` header-i lazım deyil; tenant tokenin bağlı olduğu integration client-dan müəyyən edilir.
+## Filial seçimi
 
-Integration token ilə edilən hər `POST`, `PUT`, `PATCH` və `DELETE` sorğusu 8–200 simvolluq `Idempotency-Key` (və ya uyğunluq üçün `X-Idempotency-Key`) tələb edir. Eyni açar və eyni sorğu təkrar göndərilərsə saxlanmış nəticə `X-Idempotent-Replay: true` ilə qaytarılır; açarın başqa payload-la təkrar istifadəsi `409` verir. JWT sorğularında bu məcburiyyət yoxdur.
+Bir çox məlumat filiala bağlıdır. Filial ID-lərini [Filiallar](/docs/modules/access/resources/branch) endpoint-indən alın.
 
-## Filial konteksti
+- **Oxu (`GET`)** — konkret filial üçün `?filter[branch_id]=<branch-id>` göndərin. Göndərilməsə, token-in istifadəçisinin icazəli olduğu bütün filialların məlumatı qaytarılır.
+- **Yazma (`POST`, `PUT`, `PATCH`, `DELETE`)** — filialı body-də `branch_id` ilə göndərin. Göndərilməsə, istifadəçinin əsas filialı istifadə olunur.
 
-Filial seçimi header ilə edilmir. Oxu və yazma sorğuları fərqli qayda istifadə edir.
+Filial aktiv olmalı və token-in istifadəçisinə açıq olmalıdır, əks halda `403` qaytarılır.
 
-- `GET` və `HEAD`: konkret filial üçün `?filter[branch_id]=<branch-uuid>` göndərin. Metadata/filter UI formatı olan `?filter[branch_id][value]=<branch-uuid>` də qəbul edilir. Filter verilməzsə sorğu istifadəçinin icazəli olduğu bütün aktiv filialları əhatə edir.
-- `POST`, `PUT`, `PATCH` və `DELETE`: konkret filialı request body-də `branch_id` ilə göndərin. Verilməzsə istifadəçinin aktiv `default_branch_id` filialı, o da yoxdursa ilk əlçatan aktiv filial seçilir.
+## Dəyişiklik sorğularında `Idempotency-Key`
 
-Seçilmiş filial aktiv və istifadəçi üçün əlçatan olmalıdır. Admin və `branches.all` permission-ı olan istifadəçi bütün aktiv filiallara çıxış əldə edir; digər istifadəçilər yalnız özlərinə bağlanmış filialları görə bilər.
+Hər `POST`, `PUT`, `PATCH` və `DELETE` sorğusunda unikal `Idempotency-Key` header-i (8–200 simvol, məsələn UUID) göndərin:
 
-`X-Branch-Id`, `X-Branch-Id: all` və `X-Company-Id` cari filial-seçim kontraktının hissəsi deyil. `X-Branch-Id` köhnə uyğunluq izi kimi CORS allow-list və integration idempotency request hash-ində qalsa da filial scope-u yaratmır; yeni client onu göndərməməlidir.
+```http
+Idempotency-Key: 6f1c2a9e-3b7d-4c1e-9a2f-8d5e4b3c2a10
+```
 
-## Dil seçimi
+Header göndərilməsə və ya uzunluğu uyğun deyilsə `422` və `IDEMPOTENCY_KEY_REQUIRED` kodu qaytarılır. Bu header şəbəkə xətasından sonra sorğunu təkrar göndərəndə eyni qeydin iki dəfə yaranmasının qarşısını alır. Ətraflı: [Təkrar sorğular](./contract#təkrar-sorğular).
 
-Response mesajının dilini `X-Locale: az|en|ru` və ya `Accept-Language` ilə seçmək olar; `X-Locale` üstünlük daşıyır. Uyğun dəyər göndərilməzsə default `az` istifadə olunur. Response `Content-Language` header-i ilə faktiki dili bildirir.
+## Cavab dili
 
-## Public endpointlər
-
-Health endpointləri token tələb etmir. POS aktivasiya və cihaz tokeninin yenilənməsi ayrıca public protokoldur; sonrakı POS sync sorğuları `Authorization: Device <tenant-uuid>.<device-secret>` credential-ından istifadə edir.
+Xəta və bildiriş mətnlərinin dilini `X-Locale: az|en|ru` və ya `Accept-Language` header-i ilə seçin. Default dil `az`-dır.

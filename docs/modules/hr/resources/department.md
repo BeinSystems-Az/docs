@@ -5,44 +5,50 @@ title: Şöbələr
 
 # Şöbələr
 
-Şöbələr resursu insan resursları modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Şirkətin şöbə ağacı. Əməkdaşın iş təyinatında, sənəd başlıqlarında və icazə əhatəsində (öz şöbəsi / alt şöbələr) istifadə olunur. HR modulu aktiv olmasa da işləyir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · `departments`
+Integration token · `departments`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `parent_id` | UUID | Qeydi əlaqəli “parent” resursuna bağlayır. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `created_at` | datetime/null | Qeydin yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Qeydin son dəyişdirilmə vaxtıdır. |
-| `deleted_at` | datetime/null | Soft-delete və ya arxivlənmə vaxtıdır. |
+| `id` | UUID | Şöbənin identifikatorudur. |
+| `name` | string | Ad, maks. 100 simvol, aktiv şöbələr arasında unikal. Yaradılarkən və yenilənərkən məcburidir. |
+| `parent_id` | UUID/null | Üst şöbə. Şöbə özünün və ya alt şöbəsinin altına qoyula bilməz. |
+| `parent` | object/null | Tək qeyd cavabında üst şöbə: `{id, name}`. Siyahıda əvəzinə `parent_name` qayıdır. |
+| `description` | string/null | Təsvir, maks. 2000 simvol. |
+| `manager_id` | UUID/null | Şöbə rəhbəri (əməkdaş). |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtı. |
+| `deleted_at` | datetime/null | Arxivləşdirilmə vaxtı. |
+
+Cavabda mesaj sahəsi (`message`) tərcümə açarı kimi qayıda bilər; ona əsaslanmayın.
 
 ## Endpointlər
 
-### Şöbələr siyahısını al
+### Şöbə siyahısını al
 
 **Endpoint** · `GET /api/v1/departments`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Səhifələnmiş siyahı qaytarır.
 
 **İcazə** · `departments.read`
+
+Query: `search` (və ya `q`) — ad üzrə axtarış; `page`, `per_page`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "search": "Satış"
+  },
   "body": {}
 }
 ```
@@ -52,17 +58,23 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "hr::messages.departments_listed",
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "name": "Nümunə qeyd",
-      "parent_id": "33333333-3333-4333-8333-333333333333"
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Satış",
+      "parent_id": "33333333-3333-4333-8333-333333333333",
+      "parent_name": "Kommersiya",
+      "description": "Topdan və pərakəndə satış",
+      "manager_id": "22222222-2222-4222-8222-222222222222",
+      "created_at": "2026-07-25T10:00:00+04:00",
+      "updated_at": "2026-07-25T10:00:00+04:00",
+      "deleted_at": null
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/departments?page=1",
+    "last": "https://erp.example.test/api/v1/departments?page=1",
     "prev": null,
     "next": null
   },
@@ -70,6 +82,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/departments",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -77,15 +90,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Şöbələr qeydi yarat
+### Şöbə yarat
 
 **Endpoint** · `POST /api/v1/departments`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni şöbə yaradır.
 
 **İcazə** · `departments.create`
 
@@ -94,12 +105,16 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd"
+    "name": "Satış",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "description": "Topdan və pərakəndə satış",
+    "manager_id": "22222222-2222-4222-8222-222222222222"
   }
 }
 ```
@@ -109,24 +124,133 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "hr::messages.department_created",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333"
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Satış",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "parent": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Kommersiya"
+    },
+    "description": "Topdan və pərakəndə satış",
+    "manager_id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-07-25T10:00:00+04:00",
+    "updated_at": "2026-07-25T10:00:00+04:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `403` — icazə yoxdur; `422` — `name` yoxdur və ya təkrarlanır, `parent_id`/`manager_id` tapılmadı.
 
-**Biznes təsiri** · Şöbələr konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Şöbəni oxu
 
-### Şöbələr qeydini sil
+**Endpoint** · `GET /api/v1/departments/{department}`
+
+Bir şöbəni qaytarır.
+
+**İcazə** · `departments.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "department": "44444444-4444-4444-8444-444444444444"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "hr::messages.department_shown",
+  "data": {
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Satış",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "parent": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Kommersiya"
+    },
+    "description": "Topdan və pərakəndə satış",
+    "manager_id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-07-25T10:00:00+04:00",
+    "updated_at": "2026-07-25T10:00:00+04:00",
+    "deleted_at": null
+  }
+}
+```
+
+**Xətalar** · `403` — icazə yoxdur; `404` — şöbə tapılmadı.
+
+### Şöbəni yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/departments/{department}`
+
+Şöbəni yeniləyir; `name` hər dəfə göndərilməlidir.
+
+**İcazə** · `departments.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "department": "44444444-4444-4444-8444-444444444444"
+  },
+  "query": {},
+  "body": {
+    "name": "Satış",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "description": "Topdan və pərakəndə satış",
+    "manager_id": "22222222-2222-4222-8222-222222222222"
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "hr::messages.department_updated",
+  "data": {
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Satış",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "parent": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Kommersiya"
+    },
+    "description": "Topdan və pərakəndə satış",
+    "manager_id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-07-25T10:00:00+04:00",
+    "updated_at": "2026-07-25T10:00:00+04:00",
+    "deleted_at": null
+  }
+}
+```
+
+**Xətalar** · `403` — icazə yoxdur; `404` — şöbə tapılmadı; `422` — `name` yoxdur və ya təkrarlanır, üst şöbə seçimi dövr yaradır.
+
+### Şöbəni arxivləşdir
 
 **Endpoint** · `DELETE /api/v1/departments/{department}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Şöbəni arxivləşdirir. Alt şöbəsi, aktiv əməkdaşı, açıq iş dövrü və ya kadr sənədi olan şöbə arxivləşdirilə bilməz.
 
 **İcazə** · `departments.delete`
 
@@ -135,13 +259,52 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "department": "22222222-2222-4222-8222-222222222222"
+    "department": "44444444-4444-4444-8444-444444444444"
   },
   "query": {},
   "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "hr::messages.department_archived",
+  "data": null
+}
+```
+
+**Xətalar** · `403` — icazə yoxdur; `404` — şöbə tapılmadı; `422` — şöbə istifadədədir.
+
+### Arxiv vəziyyətini dəyiş
+
+**Endpoint** · `PATCH /api/v1/departments/{record}/archive`
+
+`archived: true` şöbəni arxivə göndərir, `archived: false` arxivdən qaytarır.
+
+**İcazə** · `departments.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "record": "44444444-4444-4444-8444-444444444444"
+  },
+  "query": {},
+  "body": {
+    "archived": false
+  }
 }
 ```
 
@@ -155,91 +318,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Şöbələr konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Şöbələr qeydini oxu
-
-**Endpoint** · `GET /api/v1/departments/{department}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `departments.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "department": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Şöbələr qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/departments/{department}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `departments.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "department": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Şöbələr konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `403` — icazə yoxdur; `404` — şöbə tapılmadı; `422` — `archived` yoxdur və ya dəyişiklik mümkün deyil.

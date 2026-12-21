@@ -5,24 +5,29 @@ title: Valyuta məzənnələri
 
 # Valyuta məzənnələri
 
-Valyuta məzənnələri xarici valyutanın təşkilatın əsas valyutasına tarix üzrə çevrilmə əmsalını saxlayır.
+Valyuta məzənnəsi xarici valyutanın müəyyən tarixdə əsas valyutada qiymətini saxlayır. Valyutanın detal endpoint-i də məzənnələri birlikdə idarə edə bilər.
 
 :::info Kontekst
-`Authorization: Bearer <token>` · tenant konteksti · `currency_rates.read/create/update/delete`
+Integration token · `currency_rates.read/create/update/delete`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `id` | UUID | Məzənnə qeydinin identifikatorudur. |
-| `currency_id` | UUID | Çevrilən xarici valyutanı seçir. |
-| `currency_name` | string/null | Valyutanın response-da göstərilən adıdır. |
-| `date` | datetime | Məzənnənin qüvvədə olduğu biznes tarixidir. |
-| `rate` | decimal string | Xarici valyutadan əsas valyutaya müsbət çevrilmə əmsalıdır. |
-| `rate_type` | enum | `official`, `market` və ya `interbank` mənbə tipidir. |
+| `id` | UUID | Məzənnə qeydinin ID-si. |
+| `currency_id` | UUID, tələb olunur | Xarici valyuta. Əsas valyuta üçün məzənnə daxil edilə bilməz (həmişə 1-dir). |
+| `date` | date, tələb olunur | Məzənnənin qüvvəyə mindiyi tarix; cavabda datetime kimi qaytarılır. |
+| `rate` | number > 0, tələb olunur | 1 vahid valyutanın əsas valyutada qiyməti (məs. USD = 1.7 AZN). Cavabda 6 onluqlu string. |
+| `rate_type` | enum, tələb olunur | `official`, `market`, `interbank`. Sənədlərdə `official` məzənnə üstünlük alır. |
+| `currency_name`, `currency_code`, `currency_symbol`, `currency_decimal_places` | yalnız oxunur | Valyutanın göstərmə məlumatları. |
+
+## Siyahı parametrləri
+
+- `q` — məzənnə tipi üzrə axtarış.
+- `filter[date]`, `filter[currency_id]`, `filter[rate_type]`, `filter[created_at]` — filtr. Formalar: `filter[f]=v`, `filter[f][value]=v&filter[f][operator]=gte`, `filter[f][from]=…&filter[f][to]=…`.
+- `sort` — eyni sahələr üzrə, məs. `sort=-created_at`. Default: ən yenisi əvvəl.
+- `page`, `per_page` — səhifələmə.
 
 ## Endpointlər
 
@@ -30,7 +35,7 @@ Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-
 
 **Endpoint** · `GET /api/v1/currency-rates`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Məzənnələri səhifələnmiş qaytarır.
 
 **İcazə** · `currency_rates.read`
 
@@ -39,11 +44,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
-    "q": "official",
+    "filter[currency_id]": "22222222-2222-4222-8222-222222222222",
+    "filter[date][from]": "2026-12-01",
+    "filter[date][to]": "2026-12-31",
     "page": 1,
     "per_page": 20
   },
@@ -59,17 +66,22 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": "Qeydlər uğurla siyahılandı.",
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "currency_id": "33333333-3333-4333-8333-333333333333",
-      "currency_name": "ABŞ dolları",
-      "date": "2026-09-22T00:00:00+04:00",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "currency_id": "22222222-2222-4222-8222-222222222222",
+      "date": "2026-12-21T00:00:00+04:00",
       "rate": "1.700000",
-      "rate_type": "official"
+      "rate_type": "official",
+      "created_at": "2026-12-21T00:00:00+04:00",
+      "updated_at": "2026-12-21T00:00:00+04:00",
+      "currency_name": "ABŞ dolları",
+      "currency_code": "USD",
+      "currency_symbol": "$",
+      "currency_decimal_places": 2
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/currency-rates?page=1",
-    "last": "https://erp.example.test/api/v1/currency-rates?page=1",
+    "first": "https://erp.example.test/api/v1/...?page=1",
+    "last": "https://erp.example.test/api/v1/...?page=1",
     "prev": null,
     "next": null
   },
@@ -77,6 +89,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/...",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -84,15 +97,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Valyuta məzənnələri qeydi yarat
+### Valyuta məzənnəsi yarat
 
 **Endpoint** · `POST /api/v1/currency-rates`
 
-Xarici valyuta üçün tarixli məzənnə yaradır.
+Valyuta üçün tarixli məzənnə əlavə edir.
 
 **İcazə** · `currency_rates.create`
 
@@ -101,13 +112,14 @@ Xarici valyuta üçün tarixli məzənnə yaradır.
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "date": "2026-12-21",
     "rate": 1.7,
     "rate_type": "official"
   }
@@ -121,25 +133,128 @@ Xarici valyuta üçün tarixli məzənnə yaradır.
   "status": "success",
   "message": "Qeyd uğurla yaradıldı.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "currency_name": "ABŞ dolları",
-    "date": "2026-09-22T00:00:00+04:00",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "date": "2026-12-21T00:00:00+04:00",
     "rate": "1.700000",
+    "rate_type": "official",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "currency_name": "ABŞ dolları",
+    "currency_code": "USD",
+    "currency_symbol": "$",
+    "currency_decimal_places": 2
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — yoxlama xətası, `CURRENCY_RATE_INVALID` və ya `BASE_CURRENCY_RATE_FORBIDDEN`.
+
+### Valyuta məzənnəsini oxu
+
+**Endpoint** · `GET /api/v1/currency-rates/{currency_rate}`
+
+Bir qeydi qaytarır.
+
+**İcazə** · `currency_rates.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "currency_rate": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla gətirildi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "date": "2026-12-21T00:00:00+04:00",
+    "rate": "1.700000",
+    "rate_type": "official",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "currency_name": "ABŞ dolları",
+    "currency_code": "USD",
+    "currency_symbol": "$",
+    "currency_decimal_places": 2
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
+
+### Valyuta məzənnəsini yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/currency-rates/{currency_rate}`
+
+Məzənnəni yeniləyir. Bütün dörd sahə göndərilməlidir.
+
+**İcazə** · `currency_rates.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "currency_rate": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "date": "2026-12-21",
+    "rate": 1.7,
     "rate_type": "official"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır; `403` — `currency_rates.create` icazəsi yoxdur; `422` — valyuta/tip yanlışdır, əmsal müsbət deyil və ya əsas valyuta seçilib.
+**Response JSON · `200`**
 
-**Biznes təsiri** · Göstərilən tarix üzrə gələcək conversion hesablamalarına yeni əmsal əlavə olunur; dərhal jurnal yaranmır.
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "date": "2026-12-21T00:00:00+04:00",
+    "rate": "1.700000",
+    "rate_type": "official",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "currency_name": "ABŞ dolları",
+    "currency_code": "USD",
+    "currency_symbol": "$",
+    "currency_decimal_places": 2
+  }
+}
+```
 
-### Valyuta məzənnələri qeydini sil
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — yoxlama xətası, `CURRENCY_RATE_INVALID` və ya `BASE_CURRENCY_RATE_FORBIDDEN`.
+
+### Valyuta məzənnəsini sil
 
 **Endpoint** · `DELETE /api/v1/currency-rates/{currency_rate}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Qeydi silir.
 
 **İcazə** · `currency_rates.delete`
 
@@ -148,10 +263,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "currency_rate": "22222222-2222-4222-8222-222222222222"
+    "currency_rate": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -168,99 +284,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Valyuta məzənnələri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Valyuta məzənnələri qeydini oxu
-
-**Endpoint** · `GET /api/v1/currency-rates/{currency_rate}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `currency_rates.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "currency_rate": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla gətirildi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "currency_name": "ABŞ dolları",
-    "date": "2026-09-22T00:00:00+04:00",
-    "rate": "1.700000",
-    "rate_type": "official"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Valyuta məzənnələri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/currency-rates/{currency_rate}`
-
-Tarixi məzənnənin valyuta, tarix, əmsal və ya tipini yeniləyir.
-
-**İcazə** · `currency_rates.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "currency_rate": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "rate": 1.71,
-    "rate_type": "official"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "currency_name": "ABŞ dolları",
-    "date": "2026-09-22T00:00:00+04:00",
-    "rate": "1.710000",
-    "rate_type": "official"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Gələcək conversion nəticələri dəyişə bilər; artıq post edilmiş sənədlər avtomatik yenidən hesablanmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.

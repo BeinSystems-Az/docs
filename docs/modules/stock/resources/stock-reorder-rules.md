@@ -1,36 +1,35 @@
 ---
-sidebar_position: 9
+sidebar_position: 4
 title: Stok sifariş qaydaları
 ---
 
 # Stok sifariş qaydaları
 
-Anbar və məhsul üzrə minimum və hədəf qalıq hədlərini saxlayaraq replenishment təkliflərinin necə hesablanacağını müəyyən edir.
+Sifariş qaydası anbar və məhsul üzrə minimum və hədəf qalığı saxlayır. Qalıq minimuma düşəndə stok tamamlanması hədəfə qədər alış təklif edir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `products`
+Integration token · `products.read/update`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `stock_id` | UUID | Məhsul hərəkətinin aid olduğu anbarı müəyyən edir. |
-| `product_id` | UUID | Sətirdə istifadə olunan məhsulu müəyyən edir. |
-| `product_supplier_id` | UUID | Qeydi əlaqəli “product supplier” resursuna bağlayır. |
-| `minimum_quantity` | number | Resursun “minimum quantity” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `target_quantity` | number | Resursun “target quantity” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
+| `id` | UUID | Qaydanın identifikatorudur. |
+| `stock_id` | UUID | Anbar. Məcburidir. Hər anbar və məhsul üçün bir qayda ola bilər. |
+| `product_id` | UUID | Məhsul. Məcburidir. |
+| `product_supplier_id` | UUID/null | İstifadə olunacaq məhsul təchizatçısı sətri. Aktiv olmalı və eyni məhsula aid olmalıdır. |
+| `minimum_quantity` | number/null | Minimum qalıq. Boşdursa məhsulun öz minimum qalığı götürülür. |
+| `target_quantity` | number | Hədəf qalıq. Məcburidir, minimumdan böyük olmalıdır. |
+| `active` | boolean | Qaydanın aktiv olması. Göndərilməsə `true`. |
 
 ## Endpointlər
 
-### Stok sifariş qaydaları: qaydaları al
+### Siyahını al
 
 **Endpoint** · `GET /api/v1/stock-reorder-rules`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Qaydaları səhifələnmədən qaytarır. `product_id`, `stock_id` və ya `filter[...]` ilə süzmək olar. Əlaqəli `stock`, `product`, `product_supplier` cavabda obyekt kimi gəlir (nümunədə qısaldılıb).
 
 **İcazə** · `products.read`
 
@@ -39,10 +38,12 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "stock_id": "33333333-3333-4333-8333-333333333333"
+  },
   "body": {}
 }
 ```
@@ -53,26 +54,45 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 {
   "status": "success",
   "message": null,
-  "data": {
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "product_supplier_id": "33333333-3333-4333-8333-333333333333",
-    "minimum_quantity": 1,
-    "target_quantity": 1,
-    "active": true
-  }
+  "data": [
+    {
+      "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "stock_id": "33333333-3333-4333-8333-333333333333",
+      "product_id": "66666666-6666-4666-8666-666666666666",
+      "product_supplier_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "minimum_quantity": "20.00000000",
+      "target_quantity": "100.00000000",
+      "active": true,
+      "created_at": "2026-12-21T06:00:00.000000Z",
+      "updated_at": "2026-12-21T06:00:00.000000Z",
+      "stock": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "name": "Əsas anbar"
+      },
+      "product": {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "name": "Nümunə məhsul"
+      },
+      "product_supplier": {
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "supplier_id": "55555555-5555-4555-8555-555555555555",
+        "supplier": {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "name": "Nümunə MMC"
+        }
+      }
+    }
+  ]
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Stok sifariş qaydaları: qayda yarat
+### Qayda yarat
 
 **Endpoint** · `POST /api/v1/stock-reorder-rules`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Anbar və məhsul üçün sifariş qaydası yaradır.
 
 **İcazə** · `products.update`
 
@@ -81,16 +101,17 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
     "stock_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "product_supplier_id": "33333333-3333-4333-8333-333333333333",
-    "minimum_quantity": 1,
-    "target_quantity": 1,
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "product_supplier_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "minimum_quantity": 20,
+    "target_quantity": 100,
     "active": true
   }
 }
@@ -103,25 +124,42 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": null,
   "data": {
+    "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
     "stock_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "product_supplier_id": "33333333-3333-4333-8333-333333333333",
-    "minimum_quantity": 1,
-    "target_quantity": 1,
-    "active": true
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "product_supplier_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "minimum_quantity": "20.00000000",
+    "target_quantity": "100.00000000",
+    "active": true,
+    "created_at": "2026-12-21T06:00:00.000000Z",
+    "updated_at": "2026-12-21T06:00:00.000000Z",
+    "stock": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Əsas anbar"
+    },
+    "product": {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "name": "Nümunə məhsul"
+    },
+    "product_supplier": {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "supplier_id": "55555555-5555-4555-8555-555555555555",
+      "supplier": {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "name": "Nümunə MMC"
+      }
+    }
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Stok sifariş qaydaları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Qaydanı yenilə
 
-### Stok sifariş qaydaları: qaydanı sil
+**Endpoint** · `PUT /api/v1/stock-reorder-rules/{stockReorderRule}`
 
-**Endpoint** · `DELETE /api/v1/stock-reorder-rules/{stockReorderRule}`
-
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Qaydanı tam yeniləyir: `stock_id`, `product_id`, `target_quantity` hər dəfə göndərilməlidir.
 
 **İcazə** · `products.update`
 
@@ -130,10 +168,80 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "stockReorderRule": "22222222-2222-4222-8222-222222222222"
+    "stockReorderRule": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+  },
+  "query": {},
+  "body": {
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "product_supplier_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "minimum_quantity": 20,
+    "target_quantity": 120,
+    "active": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "product_supplier_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "minimum_quantity": "20.00000000",
+    "target_quantity": "120.00000000",
+    "active": true,
+    "created_at": "2026-12-21T06:00:00.000000Z",
+    "updated_at": "2026-12-21T06:00:00.000000Z",
+    "stock": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Əsas anbar"
+    },
+    "product": {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "name": "Nümunə məhsul"
+    },
+    "product_supplier": {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "supplier_id": "55555555-5555-4555-8555-555555555555",
+      "supplier": {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "name": "Nümunə MMC"
+      }
+    }
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir.
+
+### Qaydanı sil
+
+**Endpoint** · `DELETE /api/v1/stock-reorder-rules/{stockReorderRule}`
+
+Qaydanı silir.
+
+**İcazə** · `products.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stockReorderRule": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
   },
   "query": {},
   "body": {}
@@ -150,58 +258,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Stok sifariş qaydaları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Stok sifariş qaydaları: qaydanı yenilə
-
-**Endpoint** · `PUT /api/v1/stock-reorder-rules/{stockReorderRule}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `products.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "stockReorderRule": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "product_supplier_id": "33333333-3333-4333-8333-333333333333",
-    "minimum_quantity": 1,
-    "target_quantity": 1,
-    "active": true
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "product_supplier_id": "33333333-3333-4333-8333-333333333333",
-    "minimum_quantity": 1,
-    "target_quantity": 1,
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Stok sifariş qaydaları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır.

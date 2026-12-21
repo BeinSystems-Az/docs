@@ -5,83 +5,55 @@ title: Anbar yerdəyişmələri
 
 # Anbar yerdəyişmələri
 
-Anbar yerdəyişmələri üçün API əməliyyatları ortaq `/api/v1/stock-documents` endpoint ailəsindən istifadə edir. Bu səhifədə yalnız `internal_transfer` tipli sənəd nümunələri göstərilir.
+Anbarlar arası mal yerdəyişməsi `type=internal_transfer` olan anbar sənədidir və ortaq `/api/v1/stock-documents` endpointlərindən istifadə edir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `stock_documents`
+Integration token · `stock_documents.read/create/update/delete/confirm/receive/cancel`
 :::
 
-## Həyat dövrü
+## Vəziyyətlər
 
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
+`draft` → `send` → `sent` (yolda) → `receive` → `posted`. `send-and-receive` iki addımı birlikdə edir. `sent` və `posted` sənəd `cancel` ilə ləğv, `draft` ilə qaralamaya qaytarıla bilər.
 
 ## Field-lər
 
-**Sənəd identifikasiyası.** `user_id` dəyişməyən yaradan User hesabıdır; `owner_id` dəyişdirilə və boş saxlanıla bilən cavabdeh Employee qeydidir. İstifadəçi ilə yaradılan sənəddə ilkin cavabdeh həmin istifadəçiyə bağlı aktiv əməkdaş olur. İnteqrasiya və fon əməliyyatında cavabdeh açıq seçilməyibsə boş qalır. İstifadəçi əməkdaş qeydinə bağlı deyilsə əl ilə sənəd yarada bilmir.
-
-
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `user_id` | UUID | Sənədi yaradan User hesabı; sistem tərəfindən təyin olunur və dəyişmir. |
-| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si; açıq seçilə, dəyişdirilə və təmizlənə bilər. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `type` | enum/string | Əməliyyat və ya resurs variantını müəyyən edən tip dəyəridir. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `destination_branch_id` | UUID | Qeydi əlaqəli “destination branch” resursuna bağlayır. |
-| `stock_id` | UUID | Məhsul hərəkətinin aid olduğu anbarı müəyyən edir. |
-| `destination_stock_id` | UUID | Qeydi əlaqəli “destination stock” resursuna bağlayır. |
-| `partner_id` | UUID | Əməliyyatın aid olduğu müştəri və ya təchizatçını göstərir. |
-| `date` | datetime/null | Əməliyyatın biznes tarixidir. |
-| `origin_type` | enum/string | Əməliyyat və ya resurs variantını müəyyən edən tip dəyəridir. |
-| `origin_id` | UUID | Qeydi əlaqəli “origin” resursuna bağlayır. |
-| `source_location_id` | UUID | Qeydi əlaqəli “source location” resursuna bağlayır. |
-| `destination_location_id` | UUID | Qeydi əlaqəli “destination location” resursuna bağlayır. |
-| `note` | string/null | Əməliyyatla bağlı daxili qeyddir. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `sequence` | number | Siyahıda emal və görünmə ardıcıllığını müəyyən edir. |
-| `product_id` | UUID | Sətirdə istifadə olunan məhsulu müəyyən edir. |
-| `product_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `unit_id` | UUID | Qeydi əlaqəli “unit” resursuna bağlayır. |
-| `unit_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `packaging_id` | UUID | Qeydi əlaqəli “packaging” resursuna bağlayır. |
-| `packaging_quantity` | number | Resursun “packaging quantity” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `quantity` | number | Əməliyyat olunan məhsul miqdarıdır. |
-| `unit_cost` | number | Bir vahidin stok maya dəyəridir. |
-| `theoretical_quantity` | number | Resursun “theoretical quantity” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `counted_quantity` | number | Resursun “counted quantity” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `branch_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `destination_branch_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `stock_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `destination_stock_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `partner_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `source_location_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `destination_location_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `items` | array/object | Sənədin məhsul, hesab və ya əməliyyat sətirləridir. |
-| `created_at` | datetime/null | Qeydin yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Qeydin son dəyişdirilmə vaxtıdır. |
-| `items[].product_id` | UUID | Sətirdə istifadə olunan məhsulu müəyyən edir. |
-| `items[].lot_id` | UUID | Qeydi əlaqəli “lot” resursuna bağlayır. |
-| `items[].unit_id` | UUID | Qeydi əlaqəli “unit” resursuna bağlayır. |
-| `items[].packaging_id` | UUID | Qeydi əlaqəli “packaging” resursuna bağlayır. |
-| `items[].packaging_quantity` | number | Massiv elementində “packaging quantity” dəyərini saxlayır. |
-| `items[].source_location_id` | UUID | Qeydi əlaqəli “source location” resursuna bağlayır. |
-| `items[].destination_location_id` | UUID | Qeydi əlaqəli “destination location” resursuna bağlayır. |
-| `items[].quantity` | number | Əməliyyat olunan məhsul miqdarıdır. |
-| `items[].unit_cost` | number | Bir vahidin stok maya dəyəridir. |
-| `items[].theoretical_quantity` | number | Massiv elementində “theoretical quantity” dəyərini saxlayır. |
-| `items[].counted_quantity` | number | Massiv elementində “counted quantity” dəyərini saxlayır. |
-| `items[].note` | array field | Əməliyyatla bağlı daxili qeyddir. |
+| `id` | UUID | Sənədin identifikatorudur. |
+| `name` | string/null | Sənəd nömrəsi. Göndərilməsə sistem verir; maksimum 100 simvol. |
+| `type` | string | Sənəd tipi. Bu səhifədə `internal_transfer`. Yaradarkən məcburidir. |
+| `state` | string | `draft`, `sent`, `posted` və ya `cancelled`. Yalnız oxunur. |
+| `stock_id` | UUID | Əsas anbar. Yaradarkən məcburidir. |
+| `stock_name` | string/null | Anbarın adı. Yalnız oxunur. |
+| `destination_stock_id` | UUID | Təyinat anbarı. Məcburidir. |
+| `destination_stock_name` | string/null | Təyinat anbarının adı. Yalnız oxunur. |
+| `destination_branch_id` | UUID/null | Təyinat filialı. Yalnız oxunur. |
+| `can_receive` | boolean | Cari tokenin bu yerdəyişməni qəbul edə bilib-bilmədiyini göstərir. Yalnız oxunur. |
+| `date` | datetime/null | Sənədin tarixi. Göndərilməsə cari vaxt götürülür. |
+| `note` | string/null | Sənəd qeydi. |
+| `branch_id` | UUID | Sənədin filialı. Göndərilməsə tokenin filial kontekstindən götürülür. |
+| `origin_type`, `origin_id` | string/UUID/null | Sənədi yaradan mənbə sənəd (məs. satış və ya istehsal). Yalnız oxumaq üçün faydalıdır. |
+| `items` | array | Məhsul sətirləri. Yaradarkən ən azı bir sətir məcburidir. |
+| `items[].product_id` | UUID | Məhsul. Məcburidir. |
+| `items[].unit_id` | UUID/null | Ölçü vahidi. Göndərilməsə məhsulun əsas vahidi götürülür. |
+| `items[].packaging_id` | UUID/null | Qablaşdırma. Göndərilsə miqdar qablaşdırma sayı kimi oxunur. |
+| `items[].packaging_quantity` | number/null | Qablaşdırma sayı; 0-dan böyük olmalıdır. |
+| `items[].lot_id` | UUID/null | Lot və ya seriya. Lot izlənən məhsulda lazımdır. |
+| `items[].quantity` | number | Miqdar; 0-dan böyük olmalıdır. |
+| `items[].note` | string/null | Sətir qeydi. |
+| `items[].product_name`, `items[].unit_name` | string/null | Məhsul və vahid adları. Yalnız oxunur. |
+| `total_quantity`, `total_gross` | string | Sətirlər üzrə cəmi miqdar və məbləğ. Yalnız oxunur. |
+| `user_id` | UUID/null | Sənədi yaradan istifadəçi. Yalnız oxunur. |
+| `owner_id`, `owner_name` | UUID/string/null | Cavabdeh əməkdaş. Yalnız oxunur. |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtı. |
 
 ## Endpointlər
 
-### Anbar yerdəyişmələri siyahısını al
+### Siyahını al
 
 **Endpoint** · `GET /api/v1/stock-documents`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Sənədləri səhifələnmiş qaytarır. `type=internal_transfer` ilə yalnız bu tip gəlir; `state` və `location_stock_id` (göndərən və ya qəbul edən anbar) ilə də süzmək olar. Siyahı sətirlərində `items` yoxdur.
 
 **İcazə** · `stock_documents.read`
 
@@ -90,11 +62,15 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
-    "type": "internal_transfer"
+    "type": "internal_transfer",
+    "state": "draft",
+    "location_stock_id": "33333333-3333-4333-8333-333333333333",
+    "page": 1,
+    "per_page": 20
   },
   "body": {}
 }
@@ -109,20 +85,31 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "data": [
     {
       "id": "22222222-2222-4222-8222-222222222222",
-      "name": "Nümunə qeyd",
-      "state": "draft",
-      "branch_id": "44444444-4444-4444-8444-444444444444",
-      "partner_id": "33333333-3333-4333-8333-333333333333",
-      "date": "2026-09-22",
-      "items": {},
+      "name": "WH/2026/0001",
       "type": "internal_transfer",
-      "destination_branch_id": "33333333-3333-4333-8333-333333333333",
-      "stock_id": "33333333-3333-4333-8333-333333333333"
+      "inventory_kind": "inventory",
+      "state": "draft",
+      "posting_started_at": null,
+      "posting_error": null,
+      "branch_id": "11111111-1111-4111-8111-111111111111",
+      "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+      "stock_id": "33333333-3333-4333-8333-333333333333",
+      "stock_name": "Əsas anbar",
+      "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+      "partner_id": null,
+      "date": "2026-12-21T10:00:00+04:00",
+      "origin_type": null,
+      "origin_id": null,
+      "note": "Nümunə sənəd",
+      "created_at": "2026-12-21T10:00:00+04:00",
+      "updated_at": "2026-12-21T10:00:00+04:00",
+      "items_count": 1,
+      "total_quantity": "10.00000000"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/stock-documents?page=1",
+    "last": "https://erp.example.test/api/v1/stock-documents?page=1",
     "prev": null,
     "next": null
   },
@@ -130,22 +117,25 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/stock-documents",
     "per_page": 20,
     "to": 1,
-    "total": 1
+    "total": 1,
+    "totals": {
+      "total_quantity": "10.00000000",
+      "total_gross": "0.0000"
+    }
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Anbar yerdəyişmələri qeydi yarat
+### Sənəd yarat
 
 **Endpoint** · `POST /api/v1/stock-documents`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni sənədi `draft` vəziyyətində yaradır. Stok hələ dəyişmir.
 
 **İcazə** · `stock_documents.create`
 
@@ -154,35 +144,23 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
     "type": "internal_transfer",
     "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "date": "2026-12-21T10:00:00+04:00",
+    "note": "Nümunə sənəd",
     "items": [
       {
-        "product_id": "33333333-3333-4333-8333-333333333333",
-        "lot_id": "33333333-3333-4333-8333-333333333333",
-        "unit_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_quantity": 1,
-        "source_location_id": "33333333-3333-4333-8333-333333333333",
-        "destination_location_id": "33333333-3333-4333-8333-333333333333",
-        "quantity": 1,
-        "unit_cost": 1,
-        "theoretical_quantity": 1,
-        "counted_quantity": 1,
-        "note": "Sintetik nümunə məlumatı"
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "quantity": 10,
+        "note": "Nümunə sətir"
       }
     ]
   }
@@ -197,51 +175,257 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "message": "Stock document created.",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
     "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
     "items": [
       {
-        "product_id": "33333333-3333-4333-8333-333333333333",
-        "lot_id": "33333333-3333-4333-8333-333333333333",
-        "unit_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_quantity": 1,
-        "source_location_id": "33333333-3333-4333-8333-333333333333",
-        "destination_location_id": "33333333-3333-4333-8333-333333333333",
-        "quantity": 1,
-        "unit_cost": 1,
-        "theoretical_quantity": 1,
-        "counted_quantity": 1,
-        "note": "Sintetik nümunə məlumatı"
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
       }
     ],
-    "type": "internal_transfer",
-    "destination_branch_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "product_id": "33333333-3333-4333-8333-333333333333"
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · State keçidindən asılı olaraq stok hərəkəti, valuation və jurnal nəticəsi yarana və ya revers oluna bilər.
+### Sənədi oxu
 
-### Anbar yerdəyişmələri qeydini sil
+**Endpoint** · `GET /api/v1/stock-documents/{stock_document}`
+
+Sənədi bütün sətirləri ilə qaytarır.
+
+**İcazə** · `stock_documents.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "stock_document": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
+    "state": "draft",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null,
+    "workflow_approval": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır.
+
+### Sənədi yenilə
+
+**Endpoint** · `PUT|PATCH /api/v1/stock-documents/{stock_document}`
+
+Qaralama sənədi yeniləyir. `items` göndərilsə bütün sətirlər yenisi ilə əvəz olunur. Qəbul edilmiş yerdəyişmə əvvəlcə qaralamaya qaytarılmalıdır.
+
+**İcazə** · `stock_documents.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stock_document": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "type": "internal_transfer",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "date": "2026-12-21T10:00:00+04:00",
+    "note": "Nümunə sənəd",
+    "items": [
+      {
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "quantity": 10,
+        "note": "Nümunə sətir"
+      }
+    ]
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Stock document updated.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
+    "state": "draft",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir; `409/422` — sənədin cari vəziyyəti bu əməliyyata icazə vermir.
+
+### Sənədi sil
 
 **Endpoint** · `DELETE /api/v1/stock-documents/{stock_document}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Sənədi silir. Təsdiqlənmiş və ya göndərilmiş sənəd əvvəlcə avtomatik ləğv olunur. Silmə təsdiq axınına düşərsə `202` qayıdır.
 
 **İcazə** · `stock_documents.delete`
 
@@ -250,7 +434,8 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "stock_document": "22222222-2222-4222-8222-222222222222"
@@ -270,281 +455,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `409/422` — sənədin cari vəziyyəti bu əməliyyata icazə vermir.
 
-**Biznes təsiri** · State keçidindən asılı olaraq stok hərəkəti, valuation və jurnal nəticəsi yarana və ya revers oluna bilər.
+### Göndər
 
-### Anbar yerdəyişmələri qeydini oxu
+**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/send`
 
-**Endpoint** · `GET /api/v1/stock-documents/{stock_document}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `stock_documents.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "stock_document": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "items": {},
-    "type": "internal_transfer",
-    "destination_branch_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "product_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Anbar yerdəyişmələri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/stock-documents/{stock_document}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `stock_documents.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "stock_document": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "type": "internal_transfer",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
-    "items": [
-      {
-        "product_id": "33333333-3333-4333-8333-333333333333",
-        "lot_id": "33333333-3333-4333-8333-333333333333",
-        "unit_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_quantity": 1,
-        "source_location_id": "33333333-3333-4333-8333-333333333333",
-        "destination_location_id": "33333333-3333-4333-8333-333333333333",
-        "quantity": 1,
-        "unit_cost": 1,
-        "theoretical_quantity": 1,
-        "counted_quantity": 1,
-        "note": "Sintetik nümunə məlumatı"
-      }
-    ]
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Stock document updated.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "items": [
-      {
-        "product_id": "33333333-3333-4333-8333-333333333333",
-        "lot_id": "33333333-3333-4333-8333-333333333333",
-        "unit_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_id": "33333333-3333-4333-8333-333333333333",
-        "packaging_quantity": 1,
-        "source_location_id": "33333333-3333-4333-8333-333333333333",
-        "destination_location_id": "33333333-3333-4333-8333-333333333333",
-        "quantity": 1,
-        "unit_cost": 1,
-        "theoretical_quantity": 1,
-        "counted_quantity": 1,
-        "note": "Sintetik nümunə məlumatı"
-      }
-    ],
-    "type": "internal_transfer",
-    "destination_branch_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "product_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · State keçidindən asılı olaraq stok hərəkəti, valuation və jurnal nəticəsi yarana və ya revers oluna bilər.
-
-### Anbar yerdəyişmələri qeydini ləğv et
-
-**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/cancel`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `stock_documents.cancel`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "stockDocument": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Stock document cancelled.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "items": {},
-    "type": "internal_transfer",
-    "destination_branch_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "product_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
-
-**Biznes təsiri** · State keçidindən asılı olaraq stok hərəkəti, valuation və jurnal nəticəsi yarana və ya revers oluna bilər.
-
-### Anbar yerdəyişmələri: qaralamaya qaytar
-
-**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/draft`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `stock_documents.cancel`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "stockDocument": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Stock document returned to draft.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "items": {},
-    "type": "internal_transfer",
-    "destination_branch_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "product_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · State keçidindən asılı olaraq stok hərəkəti, valuation və jurnal nəticəsi yarana və ya revers oluna bilər.
-
-### Anbar yerdəyişmələri qeydini post et
-
-**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/post`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Qaralama yerdəyişməni `sent` (yolda) vəziyyətinə keçirir: mal göndərən anbardan çıxır, təyinat anbarı qəbul edənə qədər yolda qalır. Qəbul tələb etməyən yerdəyişmə (məs. konsiqnasiya anbarı ilə) birbaşa təsdiqlənir.
 
 **İcazə** · `stock_documents.confirm`
 
@@ -553,7 +470,272 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stockDocument": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Stock document sent.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
+    "state": "sent",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `409/422` — sənədin cari vəziyyəti bu əməliyyata icazə vermir.
+
+### Qəbul et
+
+**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/receive`
+
+Yolda olan yerdəyişməni qəbul edir və `posted` vəziyyətinə keçirir. Yalnız təyinat anbarına qəbul hüququ olan istifadəçi edə bilər.
+
+**İcazə** · `stock_documents.receive`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stockDocument": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Stock document received.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
+    "state": "posted",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — təyinat anbarında qəbul hüququ yoxdur (`STOCK_TRANSFER_RECEIVE_FORBIDDEN`); `404` — qeyd tapılmır; `422` — sənəd qəbul edilə bilməz (`STOCK_DOCUMENT_NOT_RECEIVABLE`).
+
+### Göndər və qəbul et
+
+**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/send-and-receive`
+
+Göndərmə və qəbulu bir addımda edir; sənəd birbaşa `posted` olur. Tokenin təyinat anbarında qəbul hüququ olmalıdır.
+
+**İcazə** · `stock_documents.confirm`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stockDocument": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Stock document sent and received.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
+    "state": "posted",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — təyinat anbarında qəbul hüququ yoxdur; `404` — qeyd tapılmır; `409/422` — sənədin cari vəziyyəti bu əməliyyata icazə vermir.
+
+### Təsdiqlə
+
+**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/post`
+
+`sent` vəziyyətindəki yerdəyişməni qəbul edib təsdiqləyir (`receive` ilə eynidir). Qaralama yerdəyişmədə əvvəlcə `send` lazımdır, əks halda `STOCK_TRANSFER_NOT_SENT` qayıdır. Artıq təsdiqlənmiş sənəd üçün dəyişiklik etmədən cavab qaytarır.
+
+**İcazə** · `stock_documents.confirm`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "stockDocument": "22222222-2222-4222-8222-222222222222"
@@ -571,27 +753,234 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "message": "Stock document posted.",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "items": {},
+    "name": "WH/2026/0001",
     "type": "internal_transfer",
-    "destination_branch_id": "33333333-3333-4333-8333-333333333333",
+    "inventory_kind": "inventory",
+    "state": "posted",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
     "stock_id": "33333333-3333-4333-8333-333333333333",
-    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
-    "origin_type": "standard",
-    "origin_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "note": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "product_id": "33333333-3333-4333-8333-333333333333"
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `409/422` — sənədin cari vəziyyəti bu əməliyyata icazə vermir.
 
-**Biznes təsiri** · State keçidindən asılı olaraq stok hərəkəti, valuation və jurnal nəticəsi yarana və ya revers oluna bilər.
+### Ləğv et
+
+**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/cancel`
+
+Təsdiqlənmiş və ya göndərilmiş sənədi ləğv edir (`cancelled`); stok hərəkəti geri alınır. Qaralama sənəd ləğv edilmir.
+
+**İcazə** · `stock_documents.cancel`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stockDocument": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Stock document cancelled.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
+    "state": "cancelled",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `422` — yalnız təsdiqlənmiş və ya göndərilmiş sənəd ləğv olunur (`STOCK_SOURCE_NOT_POSTED`).
+
+### Qaralamaya qaytar
+
+**Endpoint** · `POST /api/v1/stock-documents/{stockDocument}/draft`
+
+`sent`, `posted` və ya `cancelled` sənədi düzəliş üçün `draft` vəziyyətinə qaytarır; stok hərəkəti geri alınır.
+
+**İcazə** · `stock_documents.cancel`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stockDocument": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Stock document returned to draft.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "WH/2026/0001",
+    "type": "internal_transfer",
+    "inventory_kind": "inventory",
+    "state": "draft",
+    "posting_started_at": null,
+    "posting_error": null,
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "branch_name": "Mərkəz",
+    "destination_branch_id": "11111111-1111-4111-8111-111111111111",
+    "destination_branch_name": "Mərkəz",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "stock_name": "Əsas anbar",
+    "destination_stock_id": "44444444-4444-4444-8444-444444444444",
+    "destination_stock_name": "Mağaza anbarı",
+    "partner_id": null,
+    "partner_name": null,
+    "date": "2026-12-21T10:00:00+04:00",
+    "origin_type": null,
+    "origin_id": null,
+    "note": "Nümunə sənəd",
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "lines_paged": false,
+    "items": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "sequence": 1,
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Nümunə məhsul",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "packaging_id": null,
+        "packaging_quantity": null,
+        "quantity": "10.00000000",
+        "unit_cost": null,
+        "theoretical_quantity": null,
+        "counted_quantity": null,
+        "note": "Nümunə sətir"
+      }
+    ],
+    "total_quantity": "10.00000000",
+    "total_gross": "0.0000",
+    "can_receive": false,
+    "assets": [],
+    "user_id": "99999999-9999-4999-8999-999999999999",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "Inteqrasiya",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `409/422` — sənədin cari vəziyyəti bu əməliyyata icazə vermir.

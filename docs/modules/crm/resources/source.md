@@ -5,46 +5,47 @@ title: CRM mənbələri
 
 # CRM mənbələri
 
-CRM mənbələri resursu crm modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Lead-lərin haradan gəldiyini göstərən mənbə siyahısıdır (vebsayt, zəng, sərgi və s.). Lead-də `source_id` ilə seçilir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `crm_sources`
+Integration token · `crm_sources` · Partner modulu aktiv olmalıdır
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `description` | string/null | Qeyd haqqında əlavə izahdır. |
-| `sequence` | number | Siyahıda emal və görünmə ardıcıllığını müəyyən edir. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
-| `created_at` | datetime/null | Qeydin yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Qeydin son dəyişdirilmə vaxtıdır. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
+| `id` | UUID | Mənbənin identifikatorudur. |
+| `name` | string | Ad, maks. 120 simvol. Yaradılarkən məcburidir. |
+| `code` | string | Unikal qısa kod, maks. 80 simvol. Yaradılarkən məcburidir. |
+| `description` | string/null | Təsvir, maks. 2000 simvol. |
+| `sequence` | integer | Sıralama, `0` və ya daha böyük. |
+| `active` | boolean | Aktiv olmayan mənbə yeni seçimlərdə istifadə olunmamalıdır. |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtıdır. |
 
 ## Endpointlər
 
-### CRM mənbələri siyahısını al
+### Mənbə siyahısını al
 
 **Endpoint** · `GET /api/v1/crm/sources`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Səhifələnmiş siyahı qaytarır (default sıralama `sequence`).
 
 **İcazə** · `crm_sources.read`
+
+Query: `q` — `name`, `code` üzrə axtarış; `sort`; `page`, `per_page`. Filtrlər: `filter[name]`, `filter[code]`, `filter[active]`, `filter[sequence]`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[active]": true
+  },
   "body": {}
 }
 ```
@@ -57,17 +58,19 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "description": "Sintetik nümunə məlumatı",
-      "sequence": 1,
-      "active": true
+      "id": "77777777-7777-4777-8777-777777777777",
+      "name": "Vebsayt",
+      "code": "WEBSITE",
+      "description": "Saytdakı əlaqə forması",
+      "sequence": 10,
+      "active": true,
+      "created_at": "2026-01-10T09:00:00+04:00",
+      "updated_at": "2026-01-10T09:00:00+04:00"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/crm/sources?page=1",
+    "last": "https://erp.example.test/api/v1/crm/sources?page=1",
     "prev": null,
     "next": null
   },
@@ -75,6 +78,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/crm/sources",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -82,15 +86,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### CRM mənbələri qeydi yarat
+### Mənbə yarat
 
 **Endpoint** · `POST /api/v1/crm/sources`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni qeyd yaradır.
 
 **İcazə** · `crm_sources.create`
 
@@ -99,15 +101,16 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "description": "Sintetik nümunə məlumatı",
-    "sequence": 1,
+    "name": "Vebsayt",
+    "code": "WEBSITE",
+    "description": "Saytdakı əlaqə forması",
+    "sequence": 10,
     "active": true
   }
 }
@@ -120,25 +123,116 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Mənbə yaradıldı.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "description": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "active": true
+    "id": "77777777-7777-4777-8777-777777777777",
+    "name": "Vebsayt",
+    "code": "WEBSITE",
+    "description": "Saytdakı əlaqə forması",
+    "sequence": 10,
+    "active": true,
+    "created_at": "2026-01-10T09:00:00+04:00",
+    "updated_at": "2026-01-10T09:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — məlumat yoxlamadan keçmir (məs. `code` artıq var).
 
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
+### Mənbəni oxu
 
-### CRM mənbələri qeydini sil
+**Endpoint** · `GET /api/v1/crm/sources/{source}`
+
+Bir qeydi qaytarır.
+
+**İcazə** · `crm_sources.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "source": "77777777-7777-4777-8777-777777777777"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "77777777-7777-4777-8777-777777777777",
+    "name": "Vebsayt",
+    "code": "WEBSITE",
+    "description": "Saytdakı əlaqə forması",
+    "sequence": 10,
+    "active": true,
+    "created_at": "2026-01-10T09:00:00+04:00",
+    "updated_at": "2026-01-10T09:00:00+04:00"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır.
+
+### Mənbəni yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/crm/sources/{source}`
+
+Yalnız göndərilən sahələri yeniləyir.
+
+**İcazə** · `crm_sources.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "source": "77777777-7777-4777-8777-777777777777"
+  },
+  "query": {},
+  "body": {
+    "active": false
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Mənbə yeniləndi.",
+  "data": {
+    "id": "77777777-7777-4777-8777-777777777777",
+    "name": "Vebsayt",
+    "code": "WEBSITE",
+    "description": "Saytdakı əlaqə forması",
+    "sequence": 10,
+    "active": false,
+    "created_at": "2026-01-10T09:00:00+04:00",
+    "updated_at": "2026-12-21T11:00:00+04:00"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir.
+
+### Mənbəni sil
 
 **Endpoint** · `DELETE /api/v1/crm/sources/{source}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Mənbəni arxivləşdirir.
 
 **İcazə** · `crm_sources.delete`
 
@@ -147,10 +241,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "source": "22222222-2222-4222-8222-222222222222"
+    "source": "77777777-7777-4777-8777-777777777777"
   },
   "query": {},
   "body": {}
@@ -167,101 +262,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
-
-### CRM mənbələri qeydini oxu
-
-**Endpoint** · `GET /api/v1/crm/sources/{source}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `crm_sources.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "source": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "description": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### CRM mənbələri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/crm/sources/{source}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `crm_sources.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "source": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "description": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "active": true
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Mənbə yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "description": "Sintetik nümunə məlumatı",
-    "sequence": 1,
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır.

@@ -6,19 +6,18 @@ slug: /api/catalog/categories
 # Kateqoriyalar
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · `categories.read/create/update/delete` permission-ları · tenant konteksti; oxuda `filter.branch_id`, yazmada body `branch_id` ilə filial seçimi
+Integration token · `categories.read/create/update/delete`
 :::
 
 ## Field-lər
 
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `id` | UUID | Kateqoriyanın dəyişməz identifikatorudur. |
-| `name` | string | Kataloqda görünən unikal addır. |
-| `parent_id` | UUID/null | Alt kateqoriyanı ana kateqoriyaya bağlayır. |
-| `parent_name` | string/null | Response-da ana kateqoriyanın görünən adıdır. |
-| `active` | boolean | Kateqoriyanın seçimlərdə görünməsini idarə edir. |
-| `customFields` | object | Tenant-a məxsus dinamik sahələri qəbul edir; response-da onların açarları root səviyyəsində qaytarılır. |
+| `id` | UUID | Kateqoriyanın identifikatorudur; məhsulda `category_id` kimi istifadə olunur. |
+| `name` | string | Kateqoriya adıdır. **Request-də məcburidir**, maksimum 100 simvol, unikaldır. |
+| `parent_id` | UUID/null | Üst kateqoriyadır; kateqoriya özünə üst ola bilməz. |
+| `parent_name` | string/null | Response-da üst kateqoriyanın adıdır (`parent` da eyni adı qaytarır). |
+| `active` | boolean | Kateqoriyanın yeni məhsullarda seçilə bilməsini idarə edir. |
 | `created_at` | datetime/null | Yaradılma vaxtıdır. |
 | `updated_at` | datetime/null | Son dəyişiklik vaxtıdır. |
 
@@ -28,18 +27,25 @@ slug: /api/catalog/categories
 
 **Endpoint** · `GET /api/v1/categories`
 
+Kateqoriyaları səhifə-səhifə qaytarır. Siyahı sətrində yalnız qeydin öz sahələri və əlaqələrin `*_name` adları gəlir; tam görünüş üçün detail endpoint-indən istifadə edin.
+
+**İcazə** · `categories.read`
+
+Query: `query` — ad üzrə axtarış; `page`, `per_page` (default 15, maksimum 100); `filter[<field>]` — `id`, `name`, `parent_id`, `active`, `created_at`; `sort` — eyni field-lər, azalan sıra üçün `-` prefiksi (məs. `sort=-created_at`); `archive_view` — `current` (default), `archived`, `all`.
+
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
-    "query": "demo",
+    "query": "içki",
     "page": 1,
-    "per_page": 25
+    "per_page": 15,
+    "filter[parent_id]": "33333333-3333-4333-8333-333333333333"
   },
   "body": {}
 }
@@ -54,14 +60,17 @@ slug: /api/catalog/categories
   "data": [
     {
       "id": "22222222-2222-4222-8222-222222222222",
-      "name": "Qəhvə",
-      "parent_id": null,
-      "active": true
+      "name": "İçkilər",
+      "parent_id": "33333333-3333-4333-8333-333333333333",
+      "active": true,
+      "created_at": "2026-01-15T09:30:00+00:00",
+      "updated_at": "2026-01-15T09:30:00+00:00",
+      "parent_name": "Qida"
     }
   ],
   "links": {
-    "first": null,
-    "last": null,
+    "first": "https://<api-host>/api/v1/categories?page=1",
+    "last": "https://<api-host>/api/v1/categories?page=1",
     "prev": null,
     "next": null
   },
@@ -69,34 +78,37 @@ slug: /api/catalog/categories
     "current_page": 1,
     "from": 1,
     "last_page": 1,
-    "path": "/api/v1/categories",
-    "per_page": 25,
+    "path": "https://<api-host>/api/v1/categories",
+    "per_page": 15,
     "to": 1,
     "total": 1
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və permission; `404` — detail resurs tapılmır; `422` — request validation-u keçmir.
-
-**Biznes təsiri** · Yoxdur.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur.
 
 ### Yarat
 
 **Endpoint** · `POST /api/v1/categories`
+
+Yeni kateqoriya yaradır.
+
+**İcazə** · `categories.create`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Qəhvə",
-    "parent_id": null,
+    "name": "İçkilər",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
     "active": true
   }
 }
@@ -110,29 +122,33 @@ slug: /api/catalog/categories
   "message": "Kateqoriya yaradıldı.",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Qəhvə",
-    "parent_id": null,
-    "parent": null,
-    "parent_name": null,
-    "active": true
+    "name": "İçkilər",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "parent": "Qida",
+    "parent_name": "Qida",
+    "active": true,
+    "created_at": "2026-01-15T09:30:00+00:00",
+    "updated_at": "2026-01-15T09:30:00+00:00"
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və permission; `404` — detail resurs tapılmır; `422` — request validation-u keçmir.
-
-**Biznes təsiri** · Master-data yazılır; stok və jurnal yaranmır.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
 ### Oxu
 
 **Endpoint** · `GET /api/v1/categories/{category}`
+
+Bir kateqoriyanın məlumatını qaytarır.
+
+**İcazə** · `categories.read`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
     "category": "22222222-2222-4222-8222-222222222222"
@@ -150,37 +166,42 @@ slug: /api/catalog/categories
   "message": "Kateqoriya yükləndi.",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Qəhvə",
-    "parent_id": null,
-    "parent": null,
-    "parent_name": null,
-    "active": true
+    "name": "İçkilər",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "parent": "Qida",
+    "parent_name": "Qida",
+    "active": true,
+    "created_at": "2026-01-15T09:30:00+00:00",
+    "updated_at": "2026-01-15T09:30:00+00:00"
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və permission; `404` — detail resurs tapılmır; `422` — request validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır.
 
-**Biznes təsiri** · Yoxdur.
-
-### Tam yenilə
+### Yenilə
 
 **Endpoint** · `PUT /api/v1/categories/{category}`
 
+Kateqoriyanı yeniləyir. `PATCH` da eyni qaydada işləyir; hər iki halda `name` məcburidir.
+
+**İcazə** · `categories.update`
+
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "category": "22222222-2222-4222-8222-222222222222"
   },
   "query": {},
   "body": {
-    "name": "Qəhvə",
-    "parent_id": null,
+    "name": "Soyuq içkilər",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
     "active": true
   }
 }
@@ -194,71 +215,34 @@ slug: /api/catalog/categories
   "message": "Kateqoriya yeniləndi.",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Qəhvə",
-    "parent_id": null,
-    "parent": null,
-    "parent_name": null,
-    "active": true
+    "name": "Soyuq içkilər",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "parent": "Qida",
+    "parent_name": "Qida",
+    "active": true,
+    "created_at": "2026-01-15T09:30:00+00:00",
+    "updated_at": "2026-01-15T09:30:00+00:00"
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və permission; `404` — detail resurs tapılmır; `422` — request validation-u keçmir.
-
-**Biznes təsiri** · Gələcək istifadəyə təsir edir; tarixi sənədlər yenidən hesablanmır.
-
-### Qismən yenilə
-
-**Endpoint** · `PATCH /api/v1/categories/{category}`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "category": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Premium qəhvə"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Kateqoriya yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Premium qəhvə",
-    "parent_id": null,
-    "parent": null,
-    "parent_name": null,
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401/403` — giriş və permission; `404` — detail resurs tapılmır; `422` — request validation-u keçmir.
-
-**Biznes təsiri** · Gələcək istifadəyə təsir edir; tarixi sənədlər yenidən hesablanmır.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 
 ### Sil
 
 **Endpoint** · `DELETE /api/v1/categories/{category}`
 
+Kateqoriyanı silir.
+
+**İcazə** · `categories.delete`
+
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "category": "22222222-2222-4222-8222-222222222222"
@@ -278,6 +262,42 @@ slug: /api/catalog/categories
 }
 ```
 
-**Xətalar** · `401/403` — giriş və permission; `404` — detail resurs tapılmır; `422` — request validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Master-data silinir; tarixi əməliyyatlar dəyişmir.
+### Arxivlə / arxivdən çıxar
+
+**Endpoint** · `PATCH /api/v1/categories/{record}/archive`
+
+Kateqoriya qeydini arxivə köçürür (`archived: true`) və ya arxivdən qaytarır (`archived: false`). Arxivlənmiş qeydlər siyahıda default görünmür; onları `archive_view=archived` və ya `archive_view=all` ilə oxuyun.
+
+**İcazə** · `categories.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "record": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "archived": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": null
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — `archived` göndərilməyib.

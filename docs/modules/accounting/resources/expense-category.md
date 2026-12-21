@@ -5,23 +5,32 @@ title: Xərc kateqoriyaları
 
 # Xərc kateqoriyaları
 
-Xərc kateqoriyaları resursu mühasibatlıq və maliyyə modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Xərc kateqoriyası birbaşa xərc sətirlərini xərc hesabına bağlayır və xərcləri iyerarxik qruplaşdırır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `expense_categories`
+Integration token · `expense_categories.read/create/update/delete`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `parent_id` | UUID | Qeydi əlaqəli “parent” resursuna bağlayır. |
-| `expense_account_id` | UUID | Qeydi əlaqəli “expense account” resursuna bağlayır. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
+| `id` | UUID | Kateqoriyanın ID-si (birbaşa xərc sətirlərində `expense_category_id`). |
+| `code` | string, tələb olunur | Unikal kod (maks. 100). |
+| `name` | string, tələb olunur | Kateqoriyanın adı (maks. 255). |
+| `parent_id` | UUID/null | Yuxarı kateqoriya; özünə istinad edə bilməz. |
+| `expense_account_id` | UUID, tələb olunur | Xərcin yazılacağı hesab; `internal_group = expense` olan hesab olmalıdır. |
+| `active` | boolean | Yeni əməliyyatlarda seçilə bilməsi. |
+| `parent`, `parent_name`, `expense_account` | yalnız oxunur | Yuxarı kateqoriya və xərc hesabının tam obyektləri. Detal cavabında alt kateqoriyalar `children` massivində gəlir. |
+| `archived_at`, `archived_by` | datetime/null, UUID/null | Arxiv vaxtı və arxivləyən istifadəçi. |
+| `deleted_at` | datetime/null | Silinmə vaxtı; aktiv qeydlərdə `null`. |
+
+## Siyahı parametrləri
+
+- `filter[parent_id]`, `filter[active]` — filtr. Formalar: `filter[f]=v`, `filter[f][value]=v&filter[f][operator]=gte`, `filter[f][from]=…&filter[f][to]=…`.
+- `sort` — eyni sahələr üzrə, məs. `sort=-created_at`. Default: ən yenisi əvvəl.
+- `archive_view` — `current` (default), `archived`, `all`.
+- `page`, `per_page` — səhifələmə.
 
 ## Endpointlər
 
@@ -29,7 +38,7 @@ Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-
 
 **Endpoint** · `GET /api/v1/expense-categories`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Xərc kateqoriyalarını səhifələnmiş qaytarır.
 
 **İcazə** · `expense_categories.read`
 
@@ -38,10 +47,14 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[active]": true,
+    "page": 1,
+    "per_page": 20
+  },
   "body": {}
 }
 ```
@@ -54,16 +67,40 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": "Qeydlər uğurla siyahılandı.",
   "data": [
     {
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "parent_id": "33333333-3333-4333-8333-333333333333",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "code": "ADM-RENT",
+      "name": "İcarə",
+      "parent_id": "22222222-2222-4222-8222-222222222222",
       "expense_account_id": "33333333-3333-4333-8333-333333333333",
-      "active": true
+      "active": true,
+      "created_at": "2026-12-21T00:00:00+04:00",
+      "updated_at": "2026-12-21T00:00:00+04:00",
+      "deleted_at": null,
+      "archived_at": null,
+      "archived_by": null,
+      "parent": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "code": "ADM",
+        "name": "İnzibati",
+        "parent_id": null,
+        "expense_account_id": "33333333-3333-4333-8333-333333333333",
+        "active": true
+      },
+      "expense_account": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "code": "721",
+        "name": "İnzibati xərclər",
+        "internal_group": "expense",
+        "user_type_id": "expense",
+        "reconcile": false,
+        "active": true
+      },
+      "parent_name": "İnzibati"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/...?page=1",
+    "last": "https://erp.example.test/api/v1/...?page=1",
     "prev": null,
     "next": null
   },
@@ -71,6 +108,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/...",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -78,15 +116,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Xərc kateqoriyaları qeydi yarat
+### Xərc kateqoriyası yarat
 
 **Endpoint** · `POST /api/v1/expense-categories`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni xərc kateqoriyası yaradır.
 
 **İcazə** · `expense_categories.create`
 
@@ -95,14 +131,15 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "code": "ADM-RENT",
+    "name": "İcarə",
+    "parent_id": "22222222-2222-4222-8222-222222222222",
     "expense_account_id": "33333333-3333-4333-8333-333333333333",
     "active": true
   }
@@ -116,24 +153,186 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Qeyd uğurla yaradıldı.",
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "code": "ADM-RENT",
+    "name": "İcarə",
+    "parent_id": "22222222-2222-4222-8222-222222222222",
+    "expense_account_id": "33333333-3333-4333-8333-333333333333",
+    "active": true,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "deleted_at": null,
+    "archived_at": null,
+    "archived_by": null,
+    "parent": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "code": "ADM",
+      "name": "İnzibati",
+      "parent_id": null,
+      "expense_account_id": "33333333-3333-4333-8333-333333333333",
+      "active": true
+    },
+    "expense_account": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "code": "721",
+      "name": "İnzibati xərclər",
+      "internal_group": "expense",
+      "user_type_id": "expense",
+      "reconcile": false,
+      "active": true
+    },
+    "parent_name": "İnzibati",
+    "children": []
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Xərc kateqoriyasını oxu
+
+**Endpoint** · `GET /api/v1/expense-categories/{expense_category}`
+
+Kateqoriyanı alt kateqoriyaları ilə birlikdə qaytarır.
+
+**İcazə** · `expense_categories.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "expense_category": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla gətirildi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "code": "ADM-RENT",
+    "name": "İcarə",
+    "parent_id": "22222222-2222-4222-8222-222222222222",
+    "expense_account_id": "33333333-3333-4333-8333-333333333333",
+    "active": true,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "deleted_at": null,
+    "archived_at": null,
+    "archived_by": null,
+    "parent": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "code": "ADM",
+      "name": "İnzibati",
+      "parent_id": null,
+      "expense_account_id": "33333333-3333-4333-8333-333333333333",
+      "active": true
+    },
+    "expense_account": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "code": "721",
+      "name": "İnzibati xərclər",
+      "internal_group": "expense",
+      "user_type_id": "expense",
+      "reconcile": false,
+      "active": true
+    },
+    "parent_name": "İnzibati",
+    "children": []
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
+
+### Xərc kateqoriyasını yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/expense-categories/{expense_category}`
+
+Kateqoriyanı yeniləyir. `code`, `name`, `expense_account_id` hər sorğuda göndərilməlidir.
+
+**İcazə** · `expense_categories.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "expense_category": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "code": "ADM-RENT",
+    "name": "İcarə",
+    "parent_id": "22222222-2222-4222-8222-222222222222",
     "expense_account_id": "33333333-3333-4333-8333-333333333333",
     "active": true
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Response JSON · `200`**
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "code": "ADM-RENT",
+    "name": "İcarə",
+    "parent_id": "22222222-2222-4222-8222-222222222222",
+    "expense_account_id": "33333333-3333-4333-8333-333333333333",
+    "active": true,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "deleted_at": null,
+    "archived_at": null,
+    "archived_by": null,
+    "parent": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "code": "ADM",
+      "name": "İnzibati",
+      "parent_id": null,
+      "expense_account_id": "33333333-3333-4333-8333-333333333333",
+      "active": true
+    },
+    "expense_account": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "code": "721",
+      "name": "İnzibati xərclər",
+      "internal_group": "expense",
+      "user_type_id": "expense",
+      "reconcile": false,
+      "active": true
+    },
+    "parent_name": "İnzibati",
+    "children": []
+  }
+}
+```
 
-### Xərc kateqoriyaları qeydini sil
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Xərc kateqoriyasını sil
 
 **Endpoint** · `DELETE /api/v1/expense-categories/{expense_category}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Qeydi silir.
 
 **İcazə** · `expense_categories.delete`
 
@@ -142,10 +341,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "expense_category": "22222222-2222-4222-8222-222222222222"
+    "expense_category": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -162,58 +362,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+### Xərc kateqoriyasını arxivlə və ya arxivdən çıxar
 
-### Xərc kateqoriyaları qeydini oxu
+**Endpoint** · `PATCH /api/v1/expense-categories/{record}/archive`
 
-**Endpoint** · `GET /api/v1/expense-categories/{expense_category}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `expense_categories.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "expense_category": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla gətirildi.",
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333",
-    "expense_account_id": "33333333-3333-4333-8333-333333333333",
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Xərc kateqoriyaları qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/expense-categories/{expense_category}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+`archived: true` qeydi arxivə göndərir, `false` geri qaytarır. Arxivdəki qeydlər siyahıda yalnız `archive_view=archived` və ya `all` ilə görünür.
 
 **İcazə** · `expense_categories.update`
 
@@ -222,18 +377,15 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "expense_category": "22222222-2222-4222-8222-222222222222"
+    "record": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333",
-    "expense_account_id": "33333333-3333-4333-8333-333333333333",
-    "active": true
+    "archived": true
   }
 }
 ```
@@ -243,18 +395,9 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "status": "success",
-  "message": "Qeyd uğurla yeniləndi.",
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "parent_id": "33333333-3333-4333-8333-333333333333",
-    "expense_account_id": "33333333-3333-4333-8333-333333333333",
-    "active": true
-  }
+  "message": null,
+  "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.

@@ -5,44 +5,52 @@ title: İş mərkəzləri
 
 # İş mərkəzləri
 
-İş mərkəzləri resursu istehsal modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+İş mərkəzi istehsal mərhələlərinin icra olunduğu sex, xətt və ya avadanlıq qrupudur. Marşrut mərhələləri `work_center_id` ilə iş mərkəzinə bağlanır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `manufacturing_work_centers`
+Integration token · `manufacturing_work_centers.read/create/update/delete`
 :::
+
+`/manufacturing/work-centers` endpoint-ləri üçün Ayarlar → İstehsalat bölməsində mərhələlər (`stages`) imkanı aktiv olmalıdır, əks halda `422` qaytarılır.
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `capacity_per_hour` | number | Resursun “capacity per hour” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `efficiency_percent` | number | Resursun “efficiency percent” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
+| `id` | UUID | İş mərkəzinin identifikatorudur. |
+| `branch_id` | UUID | İş mərkəzinin aid olduğu filialdır. Yazmada göndərilməsə istifadəçinin əsas filialı götürülür. |
+| `code` | string | İş mərkəzinin kodudur (maks. 64). Yaradarkən məcburidir. |
+| `name` | string | İş mərkəzinin adıdır (maks. 255). Yaradarkən məcburidir. |
+| `capacity_per_hour` | decimal string | Saatlıq istehsal gücüdür (≥ 0). Default `0`. |
+| `efficiency_percent` | integer | Səmərəlilik faizidir (≥ 1). Default `100`. |
+| `active` | boolean | İş mərkəzinin istifadədə olub-olmadığını göstərir. Default `true`. |
+| `archived_at` | datetime/null | Arxivlənmə vaxtıdır; arxivdə deyilsə `null`. |
 
 ## Endpointlər
 
-### İş mərkəzləri siyahısını al
+### İş mərkəzlərinin siyahısını al
 
 **Endpoint** · `GET /api/v1/manufacturing/work-centers`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+İş mərkəzlərini `code` üzrə səhifələnmiş qaytarır. Siyahı sətirlərinə `branch_name` əlavə olunur.
 
 **İcazə** · `manufacturing_work_centers.read`
+
+Filtrlər: `archive_view` — `current` (default, arxivdə olmayanlar), `archived`, `all`; `per_page` (1–100, default 25), `page`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "archive_view": "current",
+    "page": 1,
+    "per_page": 25
+  },
   "body": {}
 }
 ```
@@ -55,17 +63,22 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
+      "id": "22222222-2222-4222-8222-222222222222",
       "branch_id": "44444444-4444-4444-8444-444444444444",
-      "capacity_per_hour": 1,
-      "efficiency_percent": 1,
-      "active": true
+      "branch_name": "Mərkəzi filial",
+      "code": "WC-MIX",
+      "name": "Qarışdırma sexi",
+      "capacity_per_hour": "120.00000000",
+      "efficiency_percent": 95,
+      "active": true,
+      "archived_at": null,
+      "created_at": "2026-09-22T08:00:00.000000Z",
+      "updated_at": "2026-09-22T08:00:00.000000Z"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/manufacturing/work-centers?page=1",
+    "last": "https://erp.example.test/api/v1/manufacturing/work-centers?page=1",
     "prev": null,
     "next": null
   },
@@ -73,22 +86,20 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
-    "per_page": 20,
+    "per_page": 25,
     "to": 1,
     "total": 1
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — `archive_view` yanlışdır və ya `stages` imkanı aktiv deyil.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İş mərkəzləri qeydi yarat
+### İş mərkəzi yarat
 
 **Endpoint** · `POST /api/v1/manufacturing/work-centers`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni iş mərkəzi yaradır.
 
 **İcazə** · `manufacturing_work_centers.create`
 
@@ -97,16 +108,17 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "capacity_per_hour": 1,
-    "efficiency_percent": 1,
+    "code": "WC-MIX",
+    "name": "Qarışdırma sexi",
+    "capacity_per_hour": 120,
+    "efficiency_percent": 95,
     "active": true
   }
 }
@@ -119,25 +131,89 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": null,
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
+    "id": "22222222-2222-4222-8222-222222222222",
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "capacity_per_hour": 1,
-    "efficiency_percent": 1,
-    "active": true
+    "code": "WC-MIX",
+    "name": "Qarışdırma sexi",
+    "capacity_per_hour": "120.00000000",
+    "efficiency_percent": 95,
+    "active": true,
+    "archived_at": null,
+    "created_at": "2026-09-22T08:00:00.000000Z",
+    "updated_at": "2026-09-22T08:00:00.000000Z"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — yoxlama xətası və ya `stages` imkanı aktiv deyil.
 
-**Biznes təsiri** · İş mərkəzləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### İş mərkəzini oxu
 
-### İş mərkəzləri qeydini sil
+**Endpoint** · `GET /api/v1/manufacturing/work-centers/{workCenter}`
+
+Bir iş mərkəzini qaytarır.
+
+**İcazə** · `manufacturing_work_centers.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "workCenter": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+Cavab `POST` cavabı ilə eyni quruluşdadır.
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — iş mərkəzi tapılmır.
+
+### İş mərkəzini yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/manufacturing/work-centers/{workCenter}`
+
+Yalnız göndərilən sahələri yeniləyir.
+
+**İcazə** · `manufacturing_work_centers.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "workCenter": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "capacity_per_hour": 150,
+    "active": false
+  }
+}
+```
+
+**Response JSON · `200`**
+
+Cavab `POST` cavabı ilə eyni quruluşdadır.
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — iş mərkəzi tapılmır; `422` — yoxlama xətası.
+
+### İş mərkəzini sil
 
 **Endpoint** · `DELETE /api/v1/manufacturing/work-centers/{workCenter}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+İş mərkəzini silir; o, siyahıda daha görünmür.
 
 **İcazə** · `manufacturing_work_centers.delete`
 
@@ -146,7 +222,8 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "workCenter": "22222222-2222-4222-8222-222222222222"
@@ -166,59 +243,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — iş mərkəzi tapılmır.
 
-**Biznes təsiri** · İş mərkəzləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### İş mərkəzini arxivlə və ya arxivdən çıxar
 
-### İş mərkəzləri qeydini oxu
+**Endpoint** · `PATCH /api/v1/manufacturing-work-centers/{record}/archive`
 
-**Endpoint** · `GET /api/v1/manufacturing/work-centers/{workCenter}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_work_centers.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "workCenter": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "capacity_per_hour": 1,
-    "efficiency_percent": 1,
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İş mərkəzləri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/manufacturing/work-centers/{workCenter}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+`archived: true` iş mərkəzini arxivə göndərir, `archived: false` arxivdən qaytarır. Arxivdəki iş mərkəzi standart siyahıda görünmür.
 
 **İcazə** · `manufacturing_work_centers.update`
 
@@ -227,19 +258,15 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "workCenter": "22222222-2222-4222-8222-222222222222"
+    "record": "22222222-2222-4222-8222-222222222222"
   },
   "query": {},
   "body": {
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "capacity_per_hour": 1,
-    "efficiency_percent": 1,
-    "active": true
+    "archived": true
   }
 }
 ```
@@ -250,18 +277,8 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 {
   "status": "success",
   "message": null,
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "capacity_per_hour": 1,
-    "efficiency_percent": 1,
-    "active": true
-  }
+  "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · İş mərkəzləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — iş mərkəzi tapılmır; `422` — `archived` göndərilməyib.

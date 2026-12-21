@@ -5,26 +5,28 @@ title: POS ödəniş tipləri
 
 # POS ödəniş tipləri
 
-POS ödəniş tipləri resursu pos modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+POS-da satış və qaytarış zamanı seçilən ödəniş üsullarıdır (nağd, kart və s.). Hər tip bir maliyyə hesabına (wallet) bağlanır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `pos_payment_types`
+Integration token · `pos_payment_types.read/create/update/delete`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `account_id` | UUID | Qeydi əlaqəli “account” resursuna bağlayır. |
-| `wallet_id` | UUID | Qeydi əlaqəli “wallet” resursuna bağlayır. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `kind` | string/null | Resursun “kind” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
-| `configuration` | array/object | Resursun “configuration” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
+| `id` | UUID | Ödəniş tipinin identifikatorudur. |
+| `branch_id` | UUID/null | Tipin aid olduğu filialdır; `null` olarsa bütün filiallarda görünür. |
+| `code` | string | Tipin qısa kodudur (maks. 64). |
+| `name` | string | Tipin adıdır (maks. 255). |
+| `wallet_id` | UUID | Ödənişin daxil olduğu maliyyə hesabıdır; aktiv olmalıdır. |
+| `wallet_name` | string/null | Maliyyə hesabının adıdır (yalnız cavabda). |
+| `kind` | enum | `cash` və ya `bank`; maliyyə hesabının növündən avtomatik təyin olunur (yalnız cavabda). |
+| `account_id` | UUID | Maliyyə hesabının uçot hesabıdır; avtomatik təyin olunur (yalnız cavabda). |
+| `configuration` | object/null | Tipin əlavə ayarlarıdır (yalnız cavabda). |
+| `active` | boolean | Tipin yeni əməliyyatlarda seçilə biləcəyini göstərir. |
+
+Sistem ödəniş tipləri siyahıda göstərilmir və dəyişdirilə və ya silinə bilməz.
 
 ## Endpointlər
 
@@ -32,19 +34,23 @@ Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-
 
 **Endpoint** · `GET /api/v1/pos-payment-types`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Token-in icazəli olduğu filialların və ümumi ödəniş tiplərini ada görə sıralı qaytarır. Siyahı səhifələnmir.
 
 **İcazə** · `pos_payment_types.read`
+
+Filterlər: `filter[wallet_id]`, `filter[active]`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[active]": true
+  },
   "body": {}
 }
 ```
@@ -57,14 +63,16 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "branch_id": "44444444-4444-4444-8444-444444444444",
-      "account_id": "33333333-3333-4333-8333-333333333333",
+      "id": "22222222-2222-4222-8222-222222222222",
+      "branch_id": null,
+      "code": "CARD",
+      "name": "Bank kartı",
       "wallet_id": "33333333-3333-4333-8333-333333333333",
-      "kind": "Nümunə dəyər",
-      "active": true,
-      "configuration": {}
+      "wallet_name": "POS terminal hesabı",
+      "kind": "bank",
+      "account_id": "55555555-5555-4555-8555-555555555555",
+      "configuration": null,
+      "active": true
     }
   ]
 }
@@ -72,28 +80,29 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 
 **Xətalar** · `401` — token etibarsızdır və ya yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### POS ödəniş tipləri qeydi yarat
+### POS ödəniş tipi yarat
 
 **Endpoint** · `POST /api/v1/pos-payment-types`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni ödəniş tipi yaradır. `branch_id` göndərilməsə seçilmiş filial istifadə olunur.
 
 **İcazə** · `pos_payment_types.create`
+
+Body: `code`, `name`, `wallet_id` — mütləq; `branch_id`, `active` — opsional.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
+    "code": "CARD",
+    "name": "Bank kartı",
     "wallet_id": "33333333-3333-4333-8333-333333333333",
     "branch_id": "44444444-4444-4444-8444-444444444444",
     "active": true
@@ -108,27 +117,121 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "POS payment type created.",
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
+    "id": "22222222-2222-4222-8222-222222222222",
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "account_id": "33333333-3333-4333-8333-333333333333",
+    "code": "CARD",
+    "name": "Bank kartı",
     "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "kind": "Nümunə dəyər",
-    "active": true,
-    "configuration": {}
+    "wallet_name": "POS terminal hesabı",
+    "kind": "bank",
+    "account_id": "55555555-5555-4555-8555-555555555555",
+    "active": true
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — `branch_id` seçilmiş filialdan fərqlidir (`POS_PAYMENT_BRANCH_SCOPE_MISMATCH`); `422` — məlumat yoxlamadan keçmir və ya maliyyə hesabı aktiv deyil (`POS_PAYMENT_WALLET_INVALID`).
 
-**Biznes təsiri** · POS ödəniş tipləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### POS ödəniş tipini oxu
 
-### POS ödəniş tipləri qeydini sil
+**Endpoint** · `GET /api/v1/pos-payment-types/{posPaymentType}`
+
+Bir ödəniş tipini qaytarır.
+
+**İcazə** · `pos_payment_types.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "posPaymentType": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "code": "CARD",
+    "name": "Bank kartı",
+    "wallet_id": "33333333-3333-4333-8333-333333333333",
+    "wallet_name": "POS terminal hesabı",
+    "kind": "bank",
+    "account_id": "55555555-5555-4555-8555-555555555555",
+    "configuration": null,
+    "active": true
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — tip tapılmır və ya token-in filialına aid deyil.
+
+### POS ödəniş tipini yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/pos-payment-types/{posPaymentType}`
+
+Yalnız göndərilən field-ləri dəyişir; bütün field-lər opsionaldır. Tip açıq növbəsi olan kassaya bağlıdırsa, `wallet_id`, `active` və `branch_id` dəyişdirilə bilməz.
+
+**İcazə** · `pos_payment_types.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "posPaymentType": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "name": "Kart (POS terminal)"
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "POS payment type updated.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "code": "CARD",
+    "name": "Kart (POS terminal)",
+    "wallet_id": "33333333-3333-4333-8333-333333333333",
+    "wallet_name": "POS terminal hesabı",
+    "kind": "bank",
+    "account_id": "55555555-5555-4555-8555-555555555555",
+    "configuration": null,
+    "active": true
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — sistem ödəniş tipidir və ya `branch_id` seçilmiş filialdan fərqlidir; `404` — tip tapılmır; `409` — tip açıq növbəsi olan kassaya bağlıdır (`POS_PAYMENT_TYPE_OPEN_SHIFT_CONFLICT`); `422` — məlumat yoxlamadan keçmir və ya maliyyə hesabı aktiv deyil.
+
+### POS ödəniş tipini sil
 
 **Endpoint** · `DELETE /api/v1/pos-payment-types/{posPaymentType}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Tipi deaktiv edib arxivləşdirir; keçmiş satışlarda tip adı qalır.
 
 **İcazə** · `pos_payment_types.delete`
 
@@ -137,7 +240,8 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "posPaymentType": "22222222-2222-4222-8222-222222222222"
@@ -157,105 +261,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · POS ödəniş tipləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### POS ödəniş tipləri qeydini oxu
-
-**Endpoint** · `GET /api/v1/pos-payment-types/{posPaymentType}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `pos_payment_types.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "posPaymentType": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "account_id": "33333333-3333-4333-8333-333333333333",
-    "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "kind": "Nümunə dəyər",
-    "active": true,
-    "configuration": {}
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### POS ödəniş tipləri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/pos-payment-types/{posPaymentType}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `pos_payment_types.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "posPaymentType": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "active": true
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "POS payment type updated.",
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "account_id": "33333333-3333-4333-8333-333333333333",
-    "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "kind": "Nümunə dəyər",
-    "active": true,
-    "configuration": {}
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · POS ödəniş tipləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — sistem ödəniş tipidir; `404` — tip tapılmır; `409` — tip açıq növbəsi olan kassaya bağlıdır.

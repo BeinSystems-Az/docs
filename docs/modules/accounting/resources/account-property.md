@@ -5,25 +5,30 @@ title: Hesab xüsusiyyətləri
 
 # Hesab xüsusiyyətləri
 
-Hesab xüsusiyyətləri tərəfdaş, məhsul və vergi kimi resurslar üçün istifadə olunacaq mühasibat hesabını property adı ilə xəritələyir.
+Hesab xüsusiyyətləri tərəfdaş, məhsul və vergi kimi resursların hansı hesablara yazılacağını təyin edir (gəlir, xərc, debitor, stok və s.).
 
 :::info Kontekst
-`Authorization: Bearer <token>` · tenant konteksti · `account_properties.read/create/update/delete`
+Integration token · `account_properties.read/create/update/delete`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `id` | UUID | Property qeydinin identifikatorudur. |
-| `res_model` | enum | Xəritənin aid olduğu modeldir: `partner`, `product` və ya `account_tax`. |
-| `res_id` | UUID/null və ya object | Konkret resursu seçir; response-da `{value, label}` formasında təqdim oluna bilər. |
-| `res_name` | string/null | Konkret resursun oxunaqlı adıdır; yalnız response üçündür. |
-| `property_name` | enum | Məsələn gəlir, xərc, stok valuation və ya receivable hesab roludur. |
-| `account_id` | UUID | Həmin rol üçün istifadə ediləcək hesab planı qeydidir. |
-| `account_name` | string/null | Seçilmiş hesabın response-da göstərilən adıdır. |
+| `id` | UUID | Xəritə qeydinin ID-si. |
+| `res_model` | enum, tələb olunur | Xəritənin aid olduğu resurs növü: `partner`, `product`, `account_tax`. |
+| `res_id` | UUID/null | Konkret qeyd (tərəfdaş, məhsul və ya vergi). `null` olarsa xəritə həmin növ üçün ümumi (default) qaydadır. Cavabda `{value, label}` obyekti kimi qaytarılır. |
+| `res_name` | string, yalnız oxunur | Konkret qeydin adı. |
+| `property_name` | enum, tələb olunur | Hesab rolu, məs. `property_account_income`, `property_account_expense`, `property_account_receivable`, `property_account_payable`, `property_stock_valuation`, `property_account_tax_payable`, `property_account_fixed_asset`. Tam siyahı serverdəki sabit kataloqdur; tanınmayan dəyər `422` qaytarır. |
+| `account_id` | UUID, tələb olunur | Bu rol üçün istifadə olunacaq hesab. |
+| `account_name` | string, yalnız oxunur | Hesabın adı. |
+
+## Siyahı parametrləri
+
+- `q` — rol və ya resurs növü üzrə axtarış.
+- `filter[res_model]`, `filter[property_name]`, `filter[account_id]`, `filter[created_at]` — filtr. Formalar: `filter[f]=v`, `filter[f][value]=v&filter[f][operator]=gte`, `filter[f][from]=…&filter[f][to]=…`.
+- `sort` — eyni sahələr üzrə, məs. `sort=-created_at`. Default: ən yenisi əvvəl.
+- `page`, `per_page` — səhifələmə.
 
 ## Endpointlər
 
@@ -31,7 +36,7 @@ Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-
 
 **Endpoint** · `GET /api/v1/account-properties`
 
-Property xəritələrini səhifələnmiş qaytarır.
+Resurs–hesab xəritələrini səhifələnmiş qaytarır.
 
 **İcazə** · `account_properties.read`
 
@@ -40,10 +45,15 @@ Property xəritələrini səhifələnmiş qaytarır.
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[res_model]": "product",
+    "filter[property_name]": "property_account_income",
+    "page": 1,
+    "per_page": 20
+  },
   "body": {}
 }
 ```
@@ -56,17 +66,23 @@ Property xəritələrini səhifələnmiş qaytarır.
   "message": "Qeydlər uğurla siyahılandı.",
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "res_model": "partner",
-      "res_id": "33333333-3333-4333-8333-333333333333",
-      "property_name": "property_account_receivable",
-      "account_id": "44444444-4444-4444-8444-444444444444",
-      "account_name": "Alıcılarla hesablaşmalar"
+      "id": "11111111-1111-4111-8111-111111111111",
+      "res_model": "product",
+      "res_id": {
+        "value": "33333333-3333-4333-8333-333333333333",
+        "label": "Su 0.5 L"
+      },
+      "property_name": "property_account_income",
+      "account_id": "22222222-2222-4222-8222-222222222222",
+      "created_at": "2026-12-21T00:00:00+04:00",
+      "updated_at": "2026-12-21T00:00:00+04:00",
+      "account_name": "Satışdan gəlir",
+      "res_name": "Su 0.5 L"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/account-properties?page=1",
-    "last": "https://erp.example.test/api/v1/account-properties?page=1",
+    "first": "https://erp.example.test/api/v1/...?page=1",
+    "last": "https://erp.example.test/api/v1/...?page=1",
     "prev": null,
     "next": null
   },
@@ -74,6 +90,7 @@ Property xəritələrini səhifələnmiş qaytarır.
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/...",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -81,15 +98,13 @@ Property xəritələrini səhifələnmiş qaytarır.
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır; `403` — `account_properties.read` icazəsi yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Hesab xüsusiyyətləri qeydi yarat
+### Hesab xüsusiyyəti yarat
 
 **Endpoint** · `POST /api/v1/account-properties`
 
-Model və property rolunu hesab planındakı konkret hesabla bağlayır.
+Resurs üçün hesab rolunu təyin edir.
 
 **İcazə** · `account_properties.create`
 
@@ -98,15 +113,16 @@ Model və property rolunu hesab planındakı konkret hesabla bağlayır.
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "res_model": "partner",
+    "res_model": "product",
     "res_id": "33333333-3333-4333-8333-333333333333",
-    "property_name": "property_account_receivable",
-    "account_id": "44444444-4444-4444-8444-444444444444"
+    "property_name": "property_account_income",
+    "account_id": "22222222-2222-4222-8222-222222222222"
   }
 }
 ```
@@ -118,29 +134,131 @@ Model və property rolunu hesab planındakı konkret hesabla bağlayır.
   "status": "success",
   "message": "Qeyd uğurla yaradıldı.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "res_model": "partner",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "res_model": "product",
     "res_id": {
       "value": "33333333-3333-4333-8333-333333333333",
-      "label": "Nümunə müştəri"
+      "label": "Su 0.5 L"
     },
-    "res_name": "Nümunə müştəri",
-    "property_name": "property_account_receivable",
-    "account_id": "44444444-4444-4444-8444-444444444444",
-    "account_name": "Alıcılarla hesablaşmalar"
+    "property_name": "property_account_income",
+    "account_id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "account_name": "Satışdan gəlir",
+    "res_name": "Su 0.5 L"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır; `403` — `account_properties.create` icazəsi yoxdur; `422` — model, property enum-u və ya hesab identifikatoru yanlışdır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Sonrakı sənəd posting-lərində həmin resurs üçün seçiləcək hesab dəyişir; dərhal jurnal yaranmır.
+### Hesab xüsusiyyətini oxu
 
-### Hesab xüsusiyyətləri qeydini sil
+**Endpoint** · `GET /api/v1/account-properties/{account_property}`
+
+Bir qeydi qaytarır.
+
+**İcazə** · `account_properties.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "account_property": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla gətirildi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "res_model": "product",
+    "res_id": {
+      "value": "33333333-3333-4333-8333-333333333333",
+      "label": "Su 0.5 L"
+    },
+    "property_name": "property_account_income",
+    "account_id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "account_name": "Satışdan gəlir",
+    "res_name": "Su 0.5 L"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
+
+### Hesab xüsusiyyətini yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/account-properties/{account_property}`
+
+Qeydi yeniləyir. Tələb olunan sahələr hər sorğuda göndərilməlidir.
+
+**İcazə** · `account_properties.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "account_property": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "res_model": "product",
+    "res_id": "33333333-3333-4333-8333-333333333333",
+    "property_name": "property_account_income",
+    "account_id": "22222222-2222-4222-8222-222222222222"
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "res_model": "product",
+    "res_id": {
+      "value": "33333333-3333-4333-8333-333333333333",
+      "label": "Su 0.5 L"
+    },
+    "property_name": "property_account_income",
+    "account_id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "account_name": "Satışdan gəlir",
+    "res_name": "Su 0.5 L"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Hesab xüsusiyyətini sil
 
 **Endpoint** · `DELETE /api/v1/account-properties/{account_property}`
 
-Property xəritəsini silir.
+Qeydi silir.
 
 **İcazə** · `account_properties.delete`
 
@@ -149,10 +267,11 @@ Property xəritəsini silir.
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "account_property": "22222222-2222-4222-8222-222222222222"
+    "account_property": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -169,107 +288,4 @@ Property xəritəsini silir.
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Sonrakı posting zamanı resolver daha ümumi property-yə və ya sistem default-una keçə bilər; əvvəlki jurnal dəyişmir.
-
-### Hesab xüsusiyyətləri qeydini oxu
-
-**Endpoint** · `GET /api/v1/account-properties/{account_property}`
-
-Bir property xəritəsini əlaqəli resurs və hesab adları ilə qaytarır.
-
-**İcazə** · `account_properties.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "account_property": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla gətirildi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "res_model": "partner",
-    "res_id": {
-      "value": "33333333-3333-4333-8333-333333333333",
-      "label": "Nümunə müştəri"
-    },
-    "res_name": "Nümunə müştəri",
-    "property_name": "property_account_receivable",
-    "account_id": "44444444-4444-4444-8444-444444444444",
-    "account_name": "Alıcılarla hesablaşmalar"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Hesab xüsusiyyətləri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/account-properties/{account_property}`
-
-Mövcud property xəritəsinin model, resurs, property rolu və ya hesabını dəyişir.
-
-**İcazə** · `account_properties.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "account_property": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "res_model": "partner",
-    "res_id": "33333333-3333-4333-8333-333333333333",
-    "property_name": "property_account_receivable",
-    "account_id": "44444444-4444-4444-8444-444444444444"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "res_model": "partner",
-    "res_id": {
-      "value": "33333333-3333-4333-8333-333333333333",
-      "label": "Nümunə müştəri"
-    },
-    "res_name": "Nümunə müştəri",
-    "property_name": "property_account_receivable",
-    "account_id": "44444444-4444-4444-8444-444444444444",
-    "account_name": "Alıcılarla hesablaşmalar"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Dəyişiklik yalnız sonrakı posting-lərin hesab seçiminə təsir edir; əvvəlki jurnal sətirləri dəyişmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.

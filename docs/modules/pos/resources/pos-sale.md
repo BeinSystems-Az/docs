@@ -5,57 +5,47 @@ title: POS satışları
 
 # POS satışları
 
-POS satışları resursu pos modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+POS kassalarından gələn satış çekləridir. API-dən yalnız oxunur; çeklər POS cihazından yaranır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `pos_sales`
+Integration token · `pos_sales.read`
 :::
 
-## Həyat dövrü
-
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
+| State | Mənası |
+| --- | --- |
+| `draft` | Çek qəbul olunub, hələ uçota keçməyib. |
+| `posted` | Çek uçota keçib; stok çıxışı və ödənişlər qeydə alınıb. |
+| `review_required` | Çek yoxlama tələb edir və uçota keçməyib. |
 
 ## Field-lər
 
-**Sənəd identifikasiyası.** `user_id` dəyişməyən yaradan User hesabıdır; `owner_id` dəyişdirilə və boş saxlanıla bilən cavabdeh Employee qeydidir. İstifadəçi ilə yaradılan sənəddə ilkin cavabdeh həmin istifadəçiyə bağlı aktiv əməkdaş olur. İnteqrasiya və fon əməliyyatında cavabdeh açıq seçilməyibsə boş qalır. İstifadəçi əməkdaş qeydinə bağlı deyilsə əl ilə sənəd yarada bilmir.
-
-
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `user_id` | UUID | Sənədi yaradan User hesabı; sistem tərəfindən təyin olunur və dəyişmir. |
-| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si; açıq seçilə, dəyişdirilə və təmizlənə bilər. |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `register_id` | UUID | Qeydi əlaqəli “register” resursuna bağlayır. |
-| `installation_id` | UUID | POS tətbiq quraşdırmasının cihaz tərəfindən yaradılmış sabit UUID-sidir. |
-| `operation_id` | UUID | Qeydi əlaqəli “operation” resursuna bağlayır. |
-| `client_shift_id` | UUID | Qeydi əlaqəli “client shift” resursuna bağlayır. |
-| `pos_shift_id` | UUID | Qeydi əlaqəli “pos shift” resursuna bağlayır. |
-| `customer_id` | UUID | Satışın aid olduğu müştərini göstərir. |
-| `stock_id` | UUID | Məhsul hərəkətinin aid olduğu anbarı müəyyən edir. |
-| `currency_id` | UUID | Sənədin məbləğlərinin hesablandığı valyutanı seçir. |
-| `price_type_id` | UUID | Qeydi əlaqəli “price type” resursuna bağlayır. |
-| `receipt_number` | string/null | Resursun “receipt number” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `occurred_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `business_date` | datetime/null | Resursun “business date” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `total_quantity` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `amount_untaxed` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `amount_tax` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `amount_total` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `client_snapshot` | array/object | Resursun “client snapshot” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `fiscal_data` | array/object | Resursun “fiscal data” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `register` | string/null | Resursun “register” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `register_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `stock_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `customer_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `currency_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `currency_code` | string/null | Əlaqəli qeydin response-da göstərilən kodudur. |
-| `price_type_name` | number | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
+| `id` | UUID | Satışın identifikatorudur. |
+| `operation_id` | UUID | POS cihazındakı əməliyyatın unikal ID-sidir. |
+| `receipt_number` | string/null | Çek nömrəsidir. |
+| `occurred_at` | datetime | Satışın baş verdiyi vaxtdır. |
+| `business_date` | date | Satışın uçot tarixidir. |
+| `state` | enum | Satışın vəziyyətidir (yuxarıdakı cədvəl). |
+| `branch_id` | UUID | Satışın filialıdır (siyahıda). |
+| `register_id` / `register_name` | UUID / string | [Kassa](./pos-register). |
+| `client_shift_id` | UUID | Cihazdakı növbənin ID-sidir. |
+| `pos_shift_id` | UUID/null | ERP-dəki [növbə](./pos-shift). |
+| `customer_id` / `customer_name` | UUID/null / string/null | Müştəri (partnyor). |
+| `stock_id` / `stock_name` | UUID / string | Malın çıxdığı anbar. |
+| `currency_id` / `currency_name` / `currency_code` | UUID / string / string | Çekin valyutası. |
+| `price_type_id` / `price_type_name` | UUID/null / string/null | Qiymət tipi. |
+| `total_quantity` | decimal string | Ümumi miqdardır. |
+| `amount_untaxed` | decimal string | Vergisiz məbləğdir. |
+| `amount_tax` | decimal string | Vergi məbləğidir. |
+| `amount_total` | decimal string | Yekun məbləğdir. |
+| `owner_id` / `owner_name` | UUID/null / string/null | Cavabdeh əməkdaş (kassir). |
+| `items` | array | Çek sətirləri (yalnız oxu cavabında). |
+| `payments` | array | Çekin ödənişləri (yalnız oxu cavabında). |
+
+`items[]`: `id`, `product_id`, `product_name`, `tracking`, `unit_id`, `unit_name`, `price_type_id`, `price_type_name`, `tax_id`, `tax_name`, `quantity`, `price`, `net_amount`, `tax_amount`, `gross_amount`. İzlənən (lot/seriya) məhsullarda sətirlərə `commercial_line_id`, `lot_id`, `lot_name` əlavə olunur və cavabda `commercial_items` (kommersiya sətirləri üzrə qruplaşdırılmış) gəlir.
+
+`payments[]`: `id`, `payment_type_id`, `payment_type_name`, `kind`, `amount`, `external_reference`.
 
 ## Endpointlər
 
@@ -63,19 +53,27 @@ Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-
 
 **Endpoint** · `GET /api/v1/pos-sales`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Satışları vaxta görə (ən yenisi əvvəl) səhifələnmiş qaytarır. `meta.totals` filtrə uyğun bütün sətirlər üzrə `total_quantity`, `amount_untaxed`, `amount_tax`, `amount_total` cəmlərini verir.
 
 **İcazə** · `pos_sales.read`
+
+Query: `page`, `per_page`, `state`, `register_id`, `q` (çek nömrəsi üzrə axtarış). Filterlər: `filter[occurred_at][from]`, `filter[occurred_at][to]`, `filter[customer_id]`, `filter[state]`, `filter[register_id]`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[occurred_at][from]": "2026-12-01",
+    "filter[occurred_at][to]": "2026-12-20",
+    "state": "posted",
+    "page": 1,
+    "per_page": 20
+  },
   "body": {}
 }
 ```
@@ -88,21 +86,34 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "state": "draft",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "operation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "receipt_number": "K1-000125",
+      "occurred_at": "2026-12-20T14:32:10+04:00",
+      "business_date": "2026-12-20T00:00:00+04:00",
+      "state": "posted",
       "branch_id": "44444444-4444-4444-8444-444444444444",
-      "customer_id": "33333333-3333-4333-8333-333333333333",
-      "currency_id": "33333333-3333-4333-8333-333333333333",
-      "amount_total": 1,
-      "register_id": "33333333-3333-4333-8333-333333333333",
-      "installation_id": "33333333-3333-4333-8333-333333333333"
+      "register_id": "22222222-2222-4222-8222-222222222222",
+      "register_name": "Kassa 1",
+      "client_shift_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "pos_shift_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "customer_id": null,
+      "stock_id": "55555555-5555-4555-8555-555555555555",
+      "stock_name": "Mağaza anbarı",
+      "currency_id": "66666666-6666-4666-8666-666666666666",
+      "currency_name": "Azərbaycan manatı",
+      "price_type_id": null,
+      "total_quantity": "3.00000000",
+      "amount_untaxed": "25.4237",
+      "amount_tax": "4.5763",
+      "amount_total": "30.0000",
+      "owner_id": "77777777-7777-4777-8777-777777777777",
+      "owner_name": "Aysel Məmmədova"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://<api-host>/api/v1/pos-sales?page=1",
+    "last": "https://<api-host>/api/v1/pos-sales?page=1",
     "prev": null,
     "next": null
   },
@@ -112,20 +123,24 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "last_page": 1,
     "per_page": 20,
     "to": 1,
-    "total": 1
+    "total": 1,
+    "totals": {
+      "total_quantity": "3.00000000",
+      "amount_untaxed": "25.4237",
+      "amount_tax": "4.5763",
+      "amount_total": "30.0000"
+    }
   }
 }
 ```
 
 **Xətalar** · `401` — token etibarsızdır və ya yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### POS satışları qeydini oxu
+### POS satışını oxu
 
 **Endpoint** · `GET /api/v1/pos-sales/{id}`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bir satışı sətirləri və ödənişləri ilə qaytarır.
 
 **İcazə** · `pos_sales.read`
 
@@ -134,10 +149,10 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "id": "22222222-2222-4222-8222-222222222222"
+    "id": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -151,29 +166,66 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "customer_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "register_id": "33333333-3333-4333-8333-333333333333",
-    "installation_id": "33333333-3333-4333-8333-333333333333",
-    "operation_id": "33333333-3333-4333-8333-333333333333",
-    "client_shift_id": "33333333-3333-4333-8333-333333333333",
-    "pos_shift_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "price_type_id": "33333333-3333-4333-8333-333333333333",
-    "receipt_number": "Nümunə dəyər",
-    "occurred_at": "2026-09-22T10:30:00+04:00",
-    "business_date": "2026-09-22",
-    "total_quantity": 1,
-    "amount_untaxed": 1,
-    "amount_tax": 1
+    "id": "11111111-1111-4111-8111-111111111111",
+    "operation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "client_shift_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "pos_shift_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "register_id": "22222222-2222-4222-8222-222222222222",
+    "register_name": "Kassa 1",
+    "receipt_number": "K1-000125",
+    "occurred_at": "2026-12-20T14:32:10+04:00",
+    "business_date": "2026-12-20",
+    "state": "posted",
+    "customer_id": null,
+    "customer_name": null,
+    "stock_id": "55555555-5555-4555-8555-555555555555",
+    "stock_name": "Mağaza anbarı",
+    "currency_id": "66666666-6666-4666-8666-666666666666",
+    "currency_name": "Azərbaycan manatı",
+    "currency_code": "AZN",
+    "price_type_id": null,
+    "price_type_name": null,
+    "total_quantity": "3.00000000",
+    "amount_untaxed": "25.4237",
+    "amount_tax": "4.5763",
+    "amount_total": "30.0000",
+    "items": [
+      {
+        "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "tracking": "quantity",
+        "product_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "product_name": "Su 0.5 l",
+        "unit_id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        "unit_name": "ədəd",
+        "price_type_id": null,
+        "price_type_name": null,
+        "tax_id": "12121212-1212-4212-8212-121212121212",
+        "tax_name": "ƏDV 18%",
+        "quantity": "3.00000000",
+        "price": "10.0000",
+        "net_amount": "25.4237",
+        "tax_amount": "4.5763",
+        "gross_amount": "30.0000"
+      }
+    ],
+    "payments": [
+      {
+        "id": "13131313-1313-4313-8313-131313131313",
+        "payment_type_id": "14141414-1414-4414-8414-141414141414",
+        "payment_type_name": "Nağd",
+        "kind": "cash",
+        "amount": "30.0000",
+        "external_reference": null
+      }
+    ],
+    "user_id": null,
+    "owner_id": "77777777-7777-4777-8777-777777777777",
+    "owner_name": "Aysel Məmmədova",
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — satış tapılmır və ya token-in filialına aid deyil.

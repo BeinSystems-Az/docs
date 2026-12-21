@@ -5,68 +5,46 @@ title: POS növbələri
 
 # POS növbələri
 
-POS növbələri resursu pos modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Kassada açılıb bağlanan iş növbələridir. Növbə satış, qaytarış və kassa hərəkətlərini birləşdirir və bağlananda kassadakı pulun uzlaşdırılması aparılır. API-dən yalnız oxunur.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `pos_shifts`
+Integration token · `pos_shifts.read`
 :::
 
-## Həyat dövrü
+| `state` | Mənası |
+| --- | --- |
+| `open` | Növbə açıqdır, kassa əməliyyat qəbul edir. |
+| `closed` | Növbə bağlanıb. |
 
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
-
-
-| State | Mənası | Sistem təsiri |
-| --- | --- | --- |
-| `open` | Açıq | Əməliyyat davam edir və yeni hərəkət qəbul edə bilər. |
-| `closed` | Bağlı | Əməliyyat tamamlanıb və yeni hərəkət qəbulu dayandırılıb. |
+| `reconciliation_state` | Mənası |
+| --- | --- |
+| `pending` | Uzlaşdırma gözləyir (növbənin bütün əməliyyatları hələ gəlməyib və ya emal olunmayıb). |
+| `finalized` | POS və ERP rəqəmləri uzlaşdırılıb. |
+| `review_required` | Fərq və ya problem var; `review_issues`-a baxın. |
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `register_id` | UUID | Qeydi əlaqəli “register” resursuna bağlayır. |
-| `installation_id` | UUID | POS tətbiq quraşdırmasının cihaz tərəfindən yaradılmış sabit UUID-sidir. |
-| `user_id` | UUID | Əməliyyatla əlaqəli istifadəçini göstərir. |
-| `client_shift_id` | UUID | Qeydi əlaqəli “client shift” resursuna bağlayır. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `open_operation_id` | UUID | Qeydi əlaqəli “open operation” resursuna bağlayır. |
-| `close_operation_id` | UUID | Qeydi əlaqəli “close operation” resursuna bağlayır. |
-| `open_sequence` | number | Resursun “open sequence” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `close_sequence` | number | Resursun “close sequence” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `open_payload_hash` | string/null | Resursun “open payload hash” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `close_payload_hash` | string/null | Resursun “close payload hash” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `opened_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `closed_at` | datetime/null | Resursun bağlandığı vaxtdır. |
-| `user_snapshot` | array/object | Resursun “user snapshot” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `operation_manifest` | array/object | Resursun “operation manifest” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `pending_operations` | array/object | Resursun “pending operations” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `pos_payment_totals` | array/object | Resursun “pos payment totals” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `pos_totals` | array/object | Resursun “pos totals” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `erp_payment_totals` | array/object | Resursun “erp payment totals” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `erp_totals` | array/object | Resursun “erp totals” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `review_issues` | array/object | Resursun “review issues” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `opening_cash` | number | Resursun “opening cash” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `counted_cash` | number | Resursun “counted cash” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `pos_expected_cash` | number | Resursun “pos expected cash” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `pos_variance` | number | Resursun “pos variance” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `erp_expected_cash` | number | Resursun “erp expected cash” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `erp_variance` | number | Resursun “erp variance” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `reconciliation_state` | string/null | Resursun “reconciliation state” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `reconciled_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `shift_id` | UUID | Qeydi əlaqəli “shift” resursuna bağlayır. |
-| `user` | string/null | Resursun “user” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `surname` | string/null | Resursun “surname” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `operations` | array | POS cihazından serverə göndərilən ardıcıl və idempotent əməliyyatlardır. |
-| `sales` | string/null | Resursun “sales” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `returns` | string/null | Resursun “returns” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `cash_movements` | string/null | Resursun “cash movements” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `payments` | string/null | Resursun “payments” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
+| `id` | UUID | Növbənin ERP identifikatorudur. |
+| `client_shift_id` | UUID | Cihazdakı növbə ID-sidir; satış və qaytarışlarda da gəlir. |
+| `branch_id` / `branch_name` | UUID / string | Filial. |
+| `register_id` / `register_name` | UUID / string | [Kassa](./pos-register). |
+| `user_id` | UUID/null | Növbəni açan istifadəçi. |
+| `opened_by_name` / `closed_by_name` | string/null | Növbəni açan/bağlayan şəxsin adı (siyahıda). |
+| `state` | enum | Növbənin vəziyyəti. |
+| `reconciliation_state` | enum | Uzlaşdırmanın vəziyyəti. |
+| `opened_at` / `closed_at` | datetime/null | Açılma və bağlanma vaxtı. |
+| `reconciled_at` | datetime/null | Uzlaşdırmanın tamamlandığı vaxt. |
+| `opening_cash` | decimal string | Açılışda kassadakı nağd. |
+| `counted_cash` | decimal string/null | Bağlanışda sayılmış nağd. |
+| `pos_expected_cash` / `pos_variance` | decimal string/null | POS-un hesabladığı gözlənilən nağd və fərq. |
+| `erp_expected_cash` / `erp_variance` | decimal string/null | ERP-nin hesabladığı gözlənilən nağd və fərq. |
+| `pos_totals` / `pos_payment_totals` | object/null | POS-un göndərdiyi yekunlar və ödəniş tipləri üzrə cəmlər. |
+| `erp_totals` / `erp_payment_totals` | object/null | ERP-də qeydə alınmış yekunlar və ödəniş tipləri üzrə cəmlər. |
+| `operation_manifest` | object/null | Bağlanışda cihazın bildirdiyi növbə əməliyyatlarının siyahısı. |
+| `pending_operations` | array/null | Hələ ERP-yə çatmamış əməliyyatlar. |
+| `review_issues` | array/null | Uzlaşdırmada tapılan problemlər. |
 
 ## Endpointlər
 
@@ -74,19 +52,26 @@ Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-
 
 **Endpoint** · `GET /api/v1/pos-shifts`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Növbələri səhifələnmiş qaytarır: əvvəlcə açıq növbələr, sonra bağlanma vaxtına görə ən yenisi.
 
 **İcazə** · `pos_shifts.read`
+
+Query: `page`, `per_page`, `register_id`, `client_shift_id`. Filterlər: `filter[opened_at][from|to]`, `filter[closed_at][from|to]`, `filter[state]`, `filter[reconciliation_state]`, `filter[register_id]`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[closed_at][from]": "2026-12-20",
+    "filter[reconciliation_state]": "finalized",
+    "page": 1,
+    "per_page": 20
+  },
   "body": {}
 }
 ```
@@ -99,21 +84,31 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "state": "draft",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "client_shift_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       "branch_id": "44444444-4444-4444-8444-444444444444",
-      "register_id": "33333333-3333-4333-8333-333333333333",
-      "installation_id": "33333333-3333-4333-8333-333333333333",
+      "branch_name": "Mərkəz filialı",
+      "register_id": "22222222-2222-4222-8222-222222222222",
+      "register_name": "Kassa 1",
       "user_id": "33333333-3333-4333-8333-333333333333",
-      "client_shift_id": "33333333-3333-4333-8333-333333333333",
-      "open_operation_id": "33333333-3333-4333-8333-333333333333",
-      "close_operation_id": "33333333-3333-4333-8333-333333333333",
-      "open_sequence": 1,
-      "close_sequence": 1
+      "opened_by_name": "Aysel Məmmədova",
+      "closed_by_name": "Aysel Məmmədova",
+      "state": "closed",
+      "reconciliation_state": "finalized",
+      "opened_at": "2026-12-20T09:00:00+04:00",
+      "closed_at": "2026-12-20T21:00:00+04:00",
+      "reconciled_at": "2026-12-20T21:01:00+04:00",
+      "opening_cash": "100.0000",
+      "counted_cash": "1250.0000",
+      "pos_expected_cash": "1250.0000",
+      "pos_variance": "0.0000",
+      "erp_expected_cash": "1250.0000",
+      "erp_variance": "0.0000"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://<api-host>/api/v1/pos-shifts?page=1",
+    "last": "https://<api-host>/api/v1/pos-shifts?page=1",
     "prev": null,
     "next": null
   },
@@ -130,13 +125,11 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 
 **Xətalar** · `401` — token etibarsızdır və ya yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### POS növbələri qeydini oxu
+### POS növbəsini oxu
 
 **Endpoint** · `GET /api/v1/pos-shifts/{id}`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bir növbəni onun satışları, qaytarışları, kassa hərəkətləri və ödənişləri ilə qaytarır.
 
 **İcazə** · `pos_shifts.read`
 
@@ -145,10 +138,10 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "id": "22222222-2222-4222-8222-222222222222"
+    "id": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -162,37 +155,63 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "state": "draft",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "client_shift_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "register_id": "33333333-3333-4333-8333-333333333333",
-    "installation_id": "33333333-3333-4333-8333-333333333333",
+    "register_id": "22222222-2222-4222-8222-222222222222",
+    "register": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "Kassa 1"
+    },
     "user_id": "33333333-3333-4333-8333-333333333333",
-    "client_shift_id": "33333333-3333-4333-8333-333333333333",
-    "open_operation_id": "33333333-3333-4333-8333-333333333333",
-    "close_operation_id": "33333333-3333-4333-8333-333333333333",
-    "open_sequence": 1,
-    "close_sequence": 1,
-    "open_payload_hash": "Nümunə dəyər",
-    "close_payload_hash": "Nümunə dəyər",
-    "opened_at": "2026-09-22T10:30:00+04:00",
-    "closed_at": "2026-09-22T10:30:00+04:00",
-    "user_snapshot": {},
-    "operation_manifest": {},
-    "pending_operations": {},
-    "pos_payment_totals": {}
+    "user": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Aysel",
+      "surname": "Məmmədova"
+    },
+    "state": "closed",
+    "reconciliation_state": "finalized",
+    "opened_at": "2026-12-20T09:00:00+04:00",
+    "closed_at": "2026-12-20T21:00:00+04:00",
+    "opening_cash": "100.0000",
+    "counted_cash": "1250.0000",
+    "pos_expected_cash": "1250.0000",
+    "pos_variance": "0.0000",
+    "erp_expected_cash": "1250.0000",
+    "erp_variance": "0.0000",
+    "review_issues": [],
+    "sales": [
+      {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "pos_shift_id": "11111111-1111-4111-8111-111111111111",
+        "operation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "receipt_number": "K1-000125",
+        "amount_total": "30.0000",
+        "owner_id": "77777777-7777-4777-8777-777777777777"
+      }
+    ],
+    "returns": [],
+    "cash_movements": [
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "pos_shift_id": "11111111-1111-4111-8111-111111111111",
+        "operation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "direction": "withdraw",
+        "amount": "50.0000"
+      }
+    ],
+    "pos_payments": []
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — növbə tapılmır və ya token-in filialına aid deyil.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### POS növbələri: Z hesabatını al
+### POS növbəsinin Z-hesabatını al
 
 **Endpoint** · `GET /api/v1/pos-shifts/{id}/z-report`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Növbənin yekun hesabatını qaytarır: satış və qaytarışların sayı, məbləği və ödəniş tipləri üzrə bölgüsü, kassa mədaxil/məxaric cəmləri, nağd uzlaşdırması və növbənin əməliyyatları.
 
 **İcazə** · `pos_shifts.read`
 
@@ -201,10 +220,10 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "id": "22222222-2222-4222-8222-222222222222"
+    "id": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -218,29 +237,97 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "register_id": "33333333-3333-4333-8333-333333333333",
-    "installation_id": "33333333-3333-4333-8333-333333333333",
+    "shift_id": "11111111-1111-4111-8111-111111111111",
+    "client_shift_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "opened_at": "2026-12-20T09:00:00+04:00",
+    "closed_at": "2026-12-20T21:00:00+04:00",
+    "state": "closed",
+    "reconciliation_state": "finalized",
     "user_id": "33333333-3333-4333-8333-333333333333",
-    "client_shift_id": "33333333-3333-4333-8333-333333333333",
-    "open_operation_id": "33333333-3333-4333-8333-333333333333",
-    "close_operation_id": "33333333-3333-4333-8333-333333333333",
-    "open_sequence": 1,
-    "close_sequence": 1,
-    "open_payload_hash": "Nümunə dəyər",
-    "close_payload_hash": "Nümunə dəyər",
-    "opened_at": "2026-09-22T10:30:00+04:00",
-    "closed_at": "2026-09-22T10:30:00+04:00",
-    "user_snapshot": {},
-    "operation_manifest": {}
+    "user": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Aysel",
+      "surname": "Məmmədova"
+    },
+    "branch": {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Mərkəz filialı",
+      "code": "MRK"
+    },
+    "register": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "Kassa 1"
+    },
+    "opened_by": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Aysel",
+      "surname": "Məmmədova"
+    },
+    "closed_by": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Aysel",
+      "surname": "Məmmədova"
+    },
+    "summary": {
+      "sales": {
+        "count": 42,
+        "amount": "1260.0000",
+        "payment_types": [
+          {
+            "payment_type_id": "88888888-8888-4888-8888-888888888888",
+            "name": "Nağd",
+            "count": 30,
+            "amount": "1200.0000"
+          },
+          {
+            "payment_type_id": "99999999-9999-4999-8999-999999999999",
+            "name": "Bank kartı",
+            "count": 12,
+            "amount": "60.0000"
+          }
+        ]
+      },
+      "returns": {
+        "count": 1,
+        "amount": "10.0000",
+        "payment_types": [
+          {
+            "payment_type_id": "88888888-8888-4888-8888-888888888888",
+            "name": "Nağd",
+            "count": 1,
+            "amount": "10.0000"
+          }
+        ]
+      },
+      "cash_deposits": {
+        "count": 0,
+        "amount": "0.0000"
+      },
+      "cash_withdrawals": {
+        "count": 1,
+        "amount": "40.0000"
+      }
+    },
+    "opening_cash": "100.0000",
+    "counted_cash": "1250.0000",
+    "pos_expected_cash": "1250.0000",
+    "erp_expected_cash": "1250.0000",
+    "pos_variance": "0.0000",
+    "erp_variance": "0.0000",
+    "pos_payment_totals": {},
+    "erp_payment_totals": {},
+    "erp_totals": {},
+    "operation_manifest": {},
+    "pending_operations": [],
+    "review_issues": [],
+    "operations": {
+      "sales": [],
+      "returns": [],
+      "cash_movements": [],
+      "payments": []
+    }
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — növbə tapılmır və ya token-in filialına aid deyil.

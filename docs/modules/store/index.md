@@ -11,7 +11,7 @@ Bu modulun API resursları aşağıdadır. Endpoint kontraktı üçün resurs s�
 
 | Resurs | Nə üçün istifadə olunur |
 | --- | --- |
-| [Mağaza konfiqurasiyası](./resources/store-configuration) | Mağaza konfiqurasiyası məlumat və əməliyyatlarını idarə edir. |
-| [Mağazada məhsul dərc edilməsi](./resources/store-product-publication) | Mağazada məhsul dərc edilməsi məlumat və əməliyyatlarını idarə edir. |
-| [Public mağaza kataloqu](./resources/public-store) | Public mağaza kataloqu məlumat və əməliyyatlarını idarə edir. |
-| [Public Store Checkout](./resources/public-store-checkout) | Public Store Checkout məlumat və əməliyyatlarını idarə edir. |
+| [Mağaza konfiqurasiyası](./resources/store-configuration) | Mağazanın adı, ünvanı (`slug`), filialı, anbarı və görünüşü. |
+| [Mağazada məhsul dərc edilməsi](./resources/store-product-publication) | Məhsulları mağazada dərc etmək və ya dərcdən çıxarmaq. |
+| [Public mağaza kataloqu](./resources/public-store) | Mağaza saytı üçün token-siz parametrlər, ana səhifə, kateqoriya və məhsullar. |
+| [Public Store Checkout](./resources/public-store-checkout) | Mağaza saytından səbəti satış sifarişi kimi göndərmək. |

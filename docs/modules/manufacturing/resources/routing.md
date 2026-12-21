@@ -5,57 +5,70 @@ title: İstehsal marşrutları
 
 # İstehsal marşrutları
 
-İstehsal marşrutları resursu istehsal modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Marşrut istehsalın hansı mərhələlərdən (əməliyyatlardan), hansı ardıcıllıqla və hansı iş mərkəzlərində keçdiyini təsvir edir. BOM marşruta bağlana bilər və onun materialları/çıxışları mərhələlərə paylana bilər.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `manufacturing_routings`
+Integration token · `manufacturing_routings.read/create/update/delete`
 :::
 
-## Həyat dövrü
+Bütün marşrut endpoint-ləri üçün Ayarlar → İstehsalat bölməsində mərhələlər (`stages`) imkanı aktiv olmalıdır, əks halda `422` qaytarılır.
 
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
-
-
-| State | Mənası | Sistem təsiri |
+| State | Mənası | Keçid |
 | --- | --- | --- |
-| `draft` | Qaralama | Redaktə edilə bilər; post edilmiş əməliyyat nəticəsi yoxdur. |
-| `active` | Aktiv | Resurs istifadəyə açıqdır və yeni əməliyyatlarda seçilə bilər. |
-| `archived` | Arxivlənib | Aktiv istifadədən çıxarılıb, tarixçə kimi saxlanılır. |
+| `draft` | Qaralama | `new-version` ilə yaranır; `activate` ilə `active` olur. |
+| `active` | Aktiv | Yaratma və yeniləmədən sonra marşrut `active` olur. `archive` ilə `archived` olur. |
+| `archived` | Arxivlənib | Son vəziyyətdir. |
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `version` | number | Optimistic locking zamanı paralel dəyişikliyi aşkarlamaq üçün istifadə olunur. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `effective_from` | datetime/null | Resursun “effective from” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `effective_to` | datetime/null | Resursun “effective to” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `lock_version` | number | Resursun “lock version” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
+| `id` | UUID | Marşrutun identifikatorudur. |
+| `branch_id` | UUID | Marşrutun aid olduğu filialdır. Yazmada göndərilməsə istifadəçinin əsas filialı götürülür. |
+| `code` | string | Marşrutun kodudur (maks. 64). Göndərilməsə avtomatik `RT-...` kodu verilir. Eyni kodlu marşrutlar bir marşrutun versiyalarıdır. |
+| `name` | string | Marşrutun adıdır. Yaradarkən məcburidir. |
+| `version` | integer | Versiya nömrəsidir. |
+| `state` | enum | `draft`, `active`, `archived`. |
+| `effective_from` | datetime/null | Qüvvəyə mindiyi tarixdir. |
+| `effective_to` | datetime/null | Qüvvədən düşdüyü tarixdir; `effective_from`-dan əvvəl ola bilməz. |
+| `lock_version` | integer | Paralel dəyişikliyə qarşı yoxlama nömrəsidir. Yeniləmədə köhnə dəyər göndərilsə `409` qaytarılır. |
+| `operations` | array | Marşrutun mərhələləridir. Göndərildikdə köhnə siyahını tam əvəz edir; ardıcıllıq massivdəki sıraya görə təyin olunur. Sahələri: [Marşrut əməliyyatları](./routing-operation.md). |
+| `operations[].name` | string | Mərhələnin adıdır (maks. 255). Məcburidir. |
+| `operations[].code` | string/null | Mərhələnin kodudur (maks. 64), marşrut daxilində təkrarlanmamalıdır. Göndərilməsə `OP-10`, `OP-20`... verilir. |
+| `operations[].work_center_id` | UUID/null | Mərhələnin icra olunduğu iş mərkəzidir. |
+| `operations[].setup_minutes`, `run_minutes`, `queue_minutes`, `move_minutes`, `wait_minutes` | number | Hazırlıq, icra, növbə, daşınma və gözləmə müddətləridir (dəqiqə, ≥ 0). |
+| `operations[].labor_count`, `operations[].machine_count` | integer | Lazım olan işçi və avadanlıq sayıdır (≥ 0). |
+| `operations[].required` | boolean | Mərhələnin məcburi olub-olmadığını göstərir. |
+| `operations[].instructions` | string/null | İcra təlimatıdır. |
+| `operations[].execution_steps` | array/null | İcra zamanı işarələnən yoxlama addımlarıdır (maks. 50): `id` (UUID, opsional), `title`, `type` (`boolean`), `required`. |
+| `operations[].document_name`, `operations[].document_url` | string/null | Mərhələyə əlavə edilən sənədin adı və `http/https` linkidir. |
 
 ## Endpointlər
 
-### İstehsal marşrutları siyahısını al
+### Marşrut siyahısını al
 
 **Endpoint** · `GET /api/v1/manufacturing/routings`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Marşrutları yaradılma tarixinə görə (yenidən köhnəyə) səhifələnmiş qaytarır. Siyahı sətirlərində mərhələlər olmur.
 
 **İcazə** · `manufacturing_routings.read`
+
+Filtrlər: `state`, `branch_id`, `search` (ad və ya kod üzrə), `per_page` (1–100, default 25), `page`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "state": "active",
+    "search": "tort",
+    "page": 1,
+    "per_page": 25
+  },
   "body": {}
 }
 ```
@@ -68,19 +81,23 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "state": "draft",
+      "id": "33333333-3333-4333-8333-333333333333",
       "branch_id": "44444444-4444-4444-8444-444444444444",
+      "branch_name": "Mərkəzi filial",
+      "code": "RT-TORT",
+      "name": "Tort istehsalı",
       "version": 1,
-      "effective_from": "Nümunə dəyər",
-      "effective_to": "Nümunə dəyər",
-      "lock_version": 1
+      "state": "active",
+      "effective_from": null,
+      "effective_to": null,
+      "lock_version": 2,
+      "created_at": "2026-09-22T08:00:00.000000Z",
+      "updated_at": "2026-09-22T08:00:00.000000Z"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/manufacturing/routings?page=1",
+    "last": "https://erp.example.test/api/v1/manufacturing/routings?page=1",
     "prev": null,
     "next": null
   },
@@ -88,22 +105,20 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
-    "per_page": 20,
+    "per_page": 25,
     "to": 1,
     "total": 1
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — filtr dəyəri yanlışdır və ya `stages` imkanı aktiv deyil.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İstehsal marşrutları qeydi yarat
+### Marşrut yarat
 
 **Endpoint** · `POST /api/v1/manufacturing/routings`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Mərhələləri ilə birlikdə yeni marşrut yaradır və onu `active` edir.
 
 **İcazə** · `manufacturing_routings.create`
 
@@ -112,38 +127,36 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "version": 1,
-    "effective_from": "2026-09-22",
-    "effective_to": "2026-09-22",
-    "lock_version": 1,
+    "code": "RT-TORT",
+    "name": "Tort istehsalı",
+    "effective_from": null,
+    "effective_to": null,
     "operations": [
       {
-        "work_center_id": "33333333-3333-4333-8333-333333333333",
-        "sequence": 1,
-        "code": "DEMO",
-        "name": "Nümunə qeyd",
-        "setup_minutes": 1,
-        "run_minutes": 1,
-        "queue_minutes": 1,
-        "move_minutes": 1,
-        "wait_minutes": 1,
-        "labor_count": 1,
+        "code": "OP-10",
+        "name": "Xəmirin hazırlanması",
+        "work_center_id": "22222222-2222-4222-8222-222222222222",
+        "setup_minutes": 10,
+        "run_minutes": 30,
+        "queue_minutes": 0,
+        "move_minutes": 5,
+        "wait_minutes": 0,
+        "labor_count": 2,
         "machine_count": 1,
-        "planned_scrap_percent": 1,
         "required": true,
-        "quality_check_required": true,
-        "instructions": "Nümunə dəyər",
-        "quality_instructions": "Nümunə dəyər",
-        "document_name": "Nümunə dəyər",
-        "document_url": "https://example.test/webhook"
+        "instructions": "Temperatur 22°C olmalıdır.",
+        "execution_steps": [
+          { "title": "Tərəzi yoxlanılıb", "type": "boolean", "required": true }
+        ],
+        "document_name": "Texnoloji xəritə",
+        "document_url": "https://files.example.test/op-10.pdf"
       }
     ]
   }
@@ -157,49 +170,141 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": null,
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "state": "draft",
+    "id": "33333333-3333-4333-8333-333333333333",
     "branch_id": "44444444-4444-4444-8444-444444444444",
+    "code": "RT-TORT",
+    "name": "Tort istehsalı",
     "version": 1,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "lock_version": 1,
+    "state": "active",
+    "effective_from": null,
+    "effective_to": null,
+    "lock_version": 2,
+    "created_at": "2026-09-22T08:00:00.000000Z",
+    "updated_at": "2026-09-22T08:00:00.000000Z",
     "operations": [
       {
-        "labor_count": 1,
+        "id": "55555555-5555-4555-8555-555555555555",
+        "routing_id": "33333333-3333-4333-8333-333333333333",
+        "work_center_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 0,
+        "code": "OP-10",
+        "name": "Xəmirin hazırlanması",
+        "planned_minutes": "45.0000",
+        "setup_minutes": "10.0000",
+        "run_minutes": "30.0000",
+        "queue_minutes": "0.0000",
+        "move_minutes": "5.0000",
+        "wait_minutes": "0.0000",
+        "labor_count": 2,
         "machine_count": 1,
-        "planned_scrap_percent": 1,
         "required": true,
-        "quality_check_required": true,
-        "instructions": "Nümunə dəyər",
-        "quality_instructions": "Nümunə dəyər",
-        "document_name": "Nümunə dəyər",
-        "document_url": "https://example.test/webhook",
-        "work_center_id": "33333333-3333-4333-8333-333333333333",
-        "sequence": 1,
-        "code": "DEMO",
-        "name": "Nümunə qeyd",
-        "setup_minutes": 1,
-        "run_minutes": 1,
-        "queue_minutes": 1,
-        "move_minutes": 1,
-        "wait_minutes": 1
+        "instructions": "Temperatur 22°C olmalıdır.",
+        "execution_steps": [
+          {
+            "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "title": "Tərəzi yoxlanılıb",
+            "type": "boolean",
+            "required": true
+          }
+        ],
+        "document_name": "Texnoloji xəritə",
+        "document_url": "https://files.example.test/op-10.pdf",
+        "work_center": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "code": "WC-MIX",
+          "name": "Qarışdırma sexi"
+        }
       }
     ]
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+`work_center` obyekti iş mərkəzinin bütün sahələrini qaytarır; nümunədə qısaldılıb.
 
-**Biznes təsiri** · İstehsal marşrutları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — yoxlama xətası, icra addımları yanlışdır (`ROUTING_STEPS_INVALID`) və ya `stages` imkanı aktiv deyil.
 
-### İstehsal marşrutları qeydini sil
+### Marşrutu oxu
+
+**Endpoint** · `GET /api/v1/manufacturing/routings/{routing}`
+
+Marşrutu mərhələləri və onların iş mərkəzləri ilə birlikdə qaytarır.
+
+**İcazə** · `manufacturing_routings.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "routing": "33333333-3333-4333-8333-333333333333"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+Cavab `POST` cavabı ilə eyni quruluşdadır.
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — marşrut tapılmır.
+
+### Marşrutu yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/manufacturing/routings/{routing}`
+
+Göndərilən sahələri yeniləyir və marşrutu `active` edir. `operations` göndərilsə mərhələlər tam əvəz olunur; eyni `code`-lu mərhələdə `execution_steps` göndərilməsə köhnə addımlar saxlanılır.
+
+**İcazə** · `manufacturing_routings.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "routing": "33333333-3333-4333-8333-333333333333"
+  },
+  "query": {},
+  "body": {
+    "name": "Tort istehsalı (yeni)",
+    "lock_version": 2,
+    "operations": [
+      {
+        "code": "OP-10",
+        "name": "Xəmirin hazırlanması",
+        "work_center_id": "22222222-2222-4222-8222-222222222222",
+        "run_minutes": 35
+      },
+      {
+        "code": "OP-20",
+        "name": "Bişirmə",
+        "work_center_id": "23232323-2323-4323-8323-232323232323",
+        "run_minutes": 50
+      }
+    ]
+  }
+}
+```
+
+**Response JSON · `200`**
+
+Cavab `POST` cavabı ilə eyni quruluşdadır; `lock_version` bir vahid artır.
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — marşrut tapılmır; `409` — `lock_version` köhnədir (`OPTIMISTIC_LOCK_FAILED`); `422` — yoxlama xətası.
+
+### Marşrutu sil
 
 **Endpoint** · `DELETE /api/v1/manufacturing/routings/{routing}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Marşrutu silir; o, siyahıda daha görünmür.
 
 **İcazə** · `manufacturing_routings.delete`
 
@@ -208,10 +313,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "routing": "22222222-2222-4222-8222-222222222222"
+    "routing": "33333333-3333-4333-8333-333333333333"
   },
   "query": {},
   "body": {}
@@ -228,159 +334,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — marşrut tapılmır.
 
-**Biznes təsiri** · İstehsal marşrutları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### İstehsal marşrutları qeydini oxu
-
-**Endpoint** · `GET /api/v1/manufacturing/routings/{routing}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_routings.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "routing": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "version": 1,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "lock_version": 1
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İstehsal marşrutları qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/manufacturing/routings/{routing}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `manufacturing_routings.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "routing": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "version": 1,
-    "effective_from": "2026-09-22",
-    "effective_to": "2026-09-22",
-    "lock_version": 1,
-    "operations": [
-      {
-        "work_center_id": "33333333-3333-4333-8333-333333333333",
-        "sequence": 1,
-        "code": "DEMO",
-        "name": "Nümunə qeyd",
-        "setup_minutes": 1,
-        "run_minutes": 1,
-        "queue_minutes": 1,
-        "move_minutes": 1,
-        "wait_minutes": 1,
-        "labor_count": 1,
-        "machine_count": 1,
-        "planned_scrap_percent": 1,
-        "required": true,
-        "quality_check_required": true,
-        "instructions": "Nümunə dəyər",
-        "quality_instructions": "Nümunə dəyər",
-        "document_name": "Nümunə dəyər",
-        "document_url": "https://example.test/webhook"
-      }
-    ]
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "version": 1,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "lock_version": 1,
-    "operations": [
-      {
-        "labor_count": 1,
-        "machine_count": 1,
-        "planned_scrap_percent": 1,
-        "required": true,
-        "quality_check_required": true,
-        "instructions": "Nümunə dəyər",
-        "quality_instructions": "Nümunə dəyər",
-        "document_name": "Nümunə dəyər",
-        "document_url": "https://example.test/webhook",
-        "work_center_id": "33333333-3333-4333-8333-333333333333",
-        "sequence": 1,
-        "code": "DEMO",
-        "name": "Nümunə qeyd",
-        "setup_minutes": 1,
-        "run_minutes": 1,
-        "queue_minutes": 1,
-        "move_minutes": 1,
-        "wait_minutes": 1
-      }
-    ]
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · İstehsal marşrutları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### İstehsal marşrutları: aktivləşdir
+### Marşrutu aktivləşdir
 
 **Endpoint** · `POST /api/v1/manufacturing/routings/{routing}/activate`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+`draft` marşrutu `active` edir. Marşrutda ən azı bir mərhələ olmalıdır və eyni kodlu başqa aktiv versiya ilə tarix aralığı üst-üstə düşməməlidir.
 
 **İcazə** · `manufacturing_routings.update`
 
@@ -389,10 +349,11 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "routing": "22222222-2222-4222-8222-222222222222"
+    "routing": "34343434-3434-4434-8434-343434343434"
   },
   "query": {},
   "body": {}
@@ -406,27 +367,29 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": null,
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "state": "draft",
+    "id": "34343434-3434-4434-8434-343434343434",
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "version": 1,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "lock_version": 1
+    "code": "RT-TORT",
+    "name": "Tort istehsalı",
+    "version": 2,
+    "state": "active",
+    "effective_from": null,
+    "effective_to": null,
+    "lock_version": 2,
+    "operations": []
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+`operations` mərhələləri iş mərkəzi obyekti olmadan qaytarır.
 
-**Biznes təsiri** · İstehsal marşrutları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — marşrut tapılmır; `422` — marşrut `draft` deyil (`MANUFACTURING_VERSION_IMMUTABLE`), mərhələ yoxdur (`ROUTING_OPERATIONS_REQUIRED`) və ya tarix aralığında aktiv versiya var (`MANUFACTURING_VERSION_OVERLAP`).
 
-### İstehsal marşrutları: arxivləşdir
+### Marşrutu arxivləşdir
 
 **Endpoint** · `POST /api/v1/manufacturing/routings/{routing}/archive`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+`active` marşrutu `archived` edir.
 
 **İcazə** · `manufacturing_routings.update`
 
@@ -435,10 +398,11 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "routing": "22222222-2222-4222-8222-222222222222"
+    "routing": "33333333-3333-4333-8333-333333333333"
   },
   "query": {},
   "body": {}
@@ -452,27 +416,26 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": null,
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "state": "draft",
+    "id": "33333333-3333-4333-8333-333333333333",
     "branch_id": "44444444-4444-4444-8444-444444444444",
+    "code": "RT-TORT",
+    "name": "Tort istehsalı",
     "version": 1,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "lock_version": 1
+    "state": "archived",
+    "effective_from": null,
+    "effective_to": null,
+    "lock_version": 3
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — marşrut tapılmır; `422` — marşrut `active` deyil (`MANUFACTURING_VERSION_NOT_ACTIVE`).
 
-**Biznes təsiri** · İstehsal marşrutları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### İstehsal marşrutları: yeni versiya yarat
+### Marşrutun yeni versiyasını yarat
 
 **Endpoint** · `POST /api/v1/manufacturing/routings/{routing}/new-version`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+`active` marşrutun mərhələləri ilə birlikdə surətini çıxarır. Yeni versiya eyni `code` ilə, növbəti `version` nömrəsi ilə, `draft` vəziyyətində və tarixləri boş yaranır.
 
 **İcazə** · `manufacturing_routings.create`
 
@@ -481,10 +444,11 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "routing": "22222222-2222-4222-8222-222222222222"
+    "routing": "33333333-3333-4333-8333-333333333333"
   },
   "query": {},
   "body": {}
@@ -498,19 +462,20 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": null,
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "state": "draft",
+    "id": "34343434-3434-4434-8434-343434343434",
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "version": 1,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "lock_version": 1
+    "code": "RT-TORT",
+    "name": "Tort istehsalı",
+    "version": 2,
+    "state": "draft",
+    "effective_from": null,
+    "effective_to": null,
+    "lock_version": 1,
+    "operations": []
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+`operations` köçürülmüş mərhələləri iş mərkəzləri ilə birlikdə qaytarır (quruluş `POST` cavabındakı kimidir).
 
-**Biznes təsiri** · İstehsal marşrutları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — marşrut tapılmır; `422` — mənbə marşrut `active` deyil (`MANUFACTURING_VERSION_SOURCE_NOT_ACTIVE`).

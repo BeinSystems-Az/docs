@@ -5,47 +5,52 @@ title: CRM pipeline-ları
 
 # CRM pipeline-ları
 
-Lead-lərin keçdiyi satış prosesinin pipeline təriflərini saxlayır.
+Lead-lərin keçdiyi iş proseslərini (pipeline) saxlayır. Hər prosesin öz [mərhələləri](./stage) var.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `crm_pipelines`
+Integration token · `crm_pipelines` · Partner modulu aktiv olmalıdır
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `sequence` | number | Siyahıda emal və görünmə ardıcıllığını müəyyən edir. |
-| `is_default` | boolean | Resursun “is default” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
-| `stages_count` | number | Əlaqəli qeydlərin hesablanmış sayıdır. |
-| `created_at` | datetime/null | Qeydin yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Qeydin son dəyişdirilmə vaxtıdır. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
+| `id` | UUID | Prosesin identifikatorudur. |
+| `name` | string | Ad, maks. 120 simvol. Yaradılarkən məcburidir. |
+| `code` | string | Unikal qısa kod, maks. 80 simvol. Yaradılarkən məcburidir. |
+| `track_stage_outcomes` | boolean | Açıqdırsa, `won`/`lost` mərhələlərə keçid lead-də `won_at`, `lost_at`, `closed_at` yazır. Bağlıdırsa, bu sahələr boş qalır. |
+| `auto_update_probability` | boolean | Açıqdırsa, mərhələ dəyişəndə lead-in `probability` dəyəri mərhələdən götürülür. |
+| `include_in_sales_reports` | boolean | Prosesin lead-lərinin satış hesabatlarına daxil olub-olmadığını göstərir. |
+| `process_type` | string | Köhnə sahə: `sales` və ya `operational`. Göndərilərsə yuxarıdakı üç bayraq uyğun doldurulur (`sales` → hamısı `true`). Yeni inteqrasiyada bayraqlardan istifadə edin. |
+| `sequence` | integer | Sıralama, `0` və ya daha böyük. |
+| `is_default` | boolean | Default prosesdir. Yalnız bir proses default ola bilər; yenisi seçiləndə köhnəsi avtomatik götürülür. |
+| `active` | boolean | Aktiv olmayan prosesə lead keçirilə bilməz. |
+| `stages_count` | integer/null | Prosesin mərhələ sayıdır. |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtıdır. |
 
 ## Endpointlər
 
-### CRM pipeline-ları siyahısını al
+### Pipeline siyahısını al
 
 **Endpoint** · `GET /api/v1/crm/pipelines`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Prosesləri səhifələnmiş siyahı kimi qaytarır (default sıralama `sequence`).
 
 **İcazə** · `crm_pipelines.read`
+
+Query: `q` — `name`, `code` üzrə axtarış; `sort`; `page`, `per_page`. Filtrlər: `filter[name]`, `filter[code]`, `filter[active]`, `filter[is_default]`, `filter[sequence]`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[active]": true
+  },
   "body": {}
 }
 ```
@@ -59,17 +64,23 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "data": [
     {
       "id": "22222222-2222-4222-8222-222222222222",
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "sequence": 1,
+      "name": "Satış",
+      "code": "SALES",
+      "track_stage_outcomes": true,
+      "auto_update_probability": true,
+      "include_in_sales_reports": true,
+      "process_type": "sales",
+      "sequence": 10,
       "is_default": true,
       "active": true,
-      "stages_count": "Nümunə dəyər"
+      "stages_count": 5,
+      "created_at": "2026-01-10T09:00:00+04:00",
+      "updated_at": "2026-01-10T09:00:00+04:00"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/crm/pipelines?page=1",
+    "last": "https://erp.example.test/api/v1/crm/pipelines?page=1",
     "prev": null,
     "next": null
   },
@@ -77,6 +88,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/crm/pipelines",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -84,15 +96,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### CRM pipeline-ları qeydi yarat
+### Pipeline yarat
 
 **Endpoint** · `POST /api/v1/crm/pipelines`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni proses yaradır.
 
 **İcazə** · `crm_pipelines.create`
 
@@ -101,14 +111,18 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "sequence": 1,
+    "name": "Satış",
+    "code": "SALES",
+    "track_stage_outcomes": true,
+    "auto_update_probability": true,
+    "include_in_sales_reports": true,
+    "sequence": 10,
     "is_default": true,
     "active": true
   }
@@ -120,65 +134,32 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "status": "success",
-  "message": "Satış prosesi yaradıldı.",
+  "message": "İş prosesi yaradıldı.",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "sequence": 1,
+    "name": "Satış",
+    "code": "SALES",
+    "track_stage_outcomes": true,
+    "auto_update_probability": true,
+    "include_in_sales_reports": true,
+    "process_type": "sales",
+    "sequence": 10,
     "is_default": true,
     "active": true,
-    "stages_count": "Nümunə dəyər"
+    "stages_count": 0,
+    "created_at": "2026-01-10T09:00:00+04:00",
+    "updated_at": "2026-01-10T09:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — məlumat yoxlamadan keçmir (məs. `code` artıq var).
 
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
-
-### CRM pipeline-ları qeydini sil
-
-**Endpoint** · `DELETE /api/v1/crm/pipelines/{pipeline}`
-
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
-
-**İcazə** · `crm_pipelines.delete`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "pipeline": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Satış prosesi arxivləşdirildi.",
-  "data": null
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
-
-### CRM pipeline-ları qeydini oxu
+### Pipeline-ı oxu
 
 **Endpoint** · `GET /api/v1/crm/pipelines/{pipeline}`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bir prosesi qaytarır.
 
 **İcazə** · `crm_pipelines.read`
 
@@ -187,7 +168,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
     "pipeline": "22222222-2222-4222-8222-222222222222"
@@ -205,25 +186,29 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "sequence": 1,
+    "name": "Satış",
+    "code": "SALES",
+    "track_stage_outcomes": true,
+    "auto_update_probability": true,
+    "include_in_sales_reports": true,
+    "process_type": "sales",
+    "sequence": 10,
     "is_default": true,
     "active": true,
-    "stages_count": "Nümunə dəyər"
+    "stages_count": 5,
+    "created_at": "2026-01-10T09:00:00+04:00",
+    "updated_at": "2026-01-10T09:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — proses tapılmır.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### CRM pipeline-ları qeydini yenilə
+### Pipeline-ı yenilə
 
 **Endpoint** · `PATCH|PUT /api/v1/crm/pipelines/{pipeline}`
 
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+Yalnız göndərilən sahələri yeniləyir.
 
 **İcazə** · `crm_pipelines.update`
 
@@ -232,18 +217,15 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "pipeline": "22222222-2222-4222-8222-222222222222"
   },
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "sequence": 1,
-    "is_default": true,
-    "active": true
+    "auto_update_probability": false
   }
 }
 ```
@@ -253,20 +235,59 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "status": "success",
-  "message": "Satış prosesi yeniləndi.",
+  "message": "İş prosesi yeniləndi.",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "sequence": 1,
+    "name": "Satış",
+    "code": "SALES",
+    "track_stage_outcomes": true,
+    "auto_update_probability": false,
+    "include_in_sales_reports": true,
+    "process_type": "sales",
+    "sequence": 10,
     "is_default": true,
     "active": true,
-    "stages_count": "Nümunə dəyər"
+    "stages_count": 5,
+    "created_at": "2026-01-10T09:00:00+04:00",
+    "updated_at": "2026-12-21T11:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — proses tapılmır; `422` — məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
+### Pipeline-ı sil
 
+**Endpoint** · `DELETE /api/v1/crm/pipelines/{pipeline}`
+
+Prosesi arxivləşdirir. Lead-i olan proses silinmir.
+
+**İcazə** · `crm_pipelines.delete`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "pipeline": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "İş prosesi arxivləşdirildi.",
+  "data": null
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — proses tapılmır; `422` — prosesdə lead var (`CRM_PIPELINE_IN_USE`).

@@ -38,17 +38,13 @@ module.exports = {
       collapsed: false,
       items: [
         {type: 'doc', id: 'intro', label: 'Versiya və əsas URL'},
-        {type: 'doc', id: 'api/authentication', label: 'Autentifikasiya və kontekst'},
-        {type: 'doc', id: 'api/contract', label: 'Ümumi kontrakt'},
-        {type: 'category', label: 'Şirkətim', collapsed: true, items: [
-          {type: 'doc', id: 'modules/platform/index', label: 'Platforma API-si'},
-          ...resourceItems('platform').filter(({id}) => !['modules/platform/resources/settings', 'modules/platform/resources/modules', 'modules/platform/resources/document-number-configuration'].includes(id)),
-          {type: 'doc', id: 'modules/automation/index', label: 'Avtomatlaşdırma API-si'},
-          ...resourceItems('automation'),
-          {type: 'doc', id: 'modules/integrations/index', label: 'İnteqrasiyalar API-si'},
-          ...resourceItems('integrations'),
-          {type: 'doc', id: 'modules/network/index', label: 'Şirkətlərarası şəbəkə API-si'},
-          ...resourceItems('network'),
+        {type: 'doc', id: 'api/authentication', label: 'Autentifikasiya'},
+        {type: 'doc', id: 'api/contract', label: 'Ümumi qaydalar'},
+        {type: 'category', label: 'Şirkət', collapsed: true, items: [
+          {type: 'doc', id: 'modules/access/index', label: 'Filiallar'},
+          ...resourceItems('access'),
+          {type: 'doc', id: 'modules/platform/index', label: 'Layihələr'},
+          ...resourceItems('platform'),
         ]},
         {type: 'category', label: 'Məhsul', collapsed: true, items: [
           {type: 'doc', id: 'modules/catalog/index', label: 'Məhsul kataloqu API-si'},
@@ -68,13 +64,13 @@ module.exports = {
           {type: 'doc', id: 'api/modules/purchase/purchase-receipts', label: 'Alışlar'},
           {type: 'doc', id: 'api/modules/purchase/purchase-orders', label: 'Sifarişlər'},
           ...resourceItems('stock').filter(({id}) => id.endsWith('/product-suppliers')) ,
-          ...resourceItems('accounting').filter(({id}) => id.endsWith('/purchase-invoice') || id.endsWith('/purchase-return')),
+          ...resourceItems('accounting').filter(({id}) => id.endsWith('/purchase-return')),
         ]},
         {type: 'category', label: 'Satış', collapsed: true, items: [
           {type: 'doc', id: 'modules/sales/index', label: 'Satış API-si'},
           {type: 'doc', id: 'api/modules/sales/sale-receipts', label: 'Satışlar'},
           {type: 'doc', id: 'api/modules/sales/sale-orders', label: 'Sifarişlər'},
-          ...resourceItems('accounting').filter(({id}) => id.endsWith('/sale-invoice') || id.endsWith('/sale-return')),
+          ...resourceItems('accounting').filter(({id}) => id.endsWith('/sale-return')),
         ]},
         {type: 'category', label: 'Pərakəndə', collapsed: true, items: [
           {type: 'doc', id: 'modules/pos/index', label: 'Pərakəndə API-si'},
@@ -92,12 +88,12 @@ module.exports = {
             ...resourceItems('stock').filter(({id}) => id.endsWith('/stock-reorder-rules') || id.endsWith('/stock-replenishment')) ,
           ]},
           {type: 'category', label: 'Konfiqurasiya', collapsed: true, items: [
-            ...resourceItems('stock').filter(({id}) => id.endsWith('/stock') || id.endsWith('/stock-location')),
+            ...resourceItems('stock').filter(({id}) => id.endsWith('/stock')),
           ]},
         ]},
         {type: 'category', label: 'Hesabatlar', collapsed: true, items: [
           {type: 'doc', id: 'modules/reports/index', label: 'Hesabatlar API-si'},
-          ...resourceItems('reports').filter(({id}) => !id.endsWith('/stock-report') && !id.endsWith('/accounting-report-definition')),
+          ...resourceItems('reports').filter(({id}) => !id.endsWith('/stock-report')),
         ]},
         {type: 'category', label: 'Maliyyə', collapsed: true, items: [
           ...resourceItems('accounting').filter(({id}) => [
@@ -111,15 +107,11 @@ module.exports = {
         {type: 'category', label: 'Mühasibatlıq', collapsed: true, items: [
           {type: 'doc', id: 'modules/accounting/index', label: 'Mühasibatlıq API-si'},
           ...resourceItems('accounting').filter(({id}) => ![
-            'purchase-invoice', 'purchase-return', 'sale-invoice', 'sale-return', 'currency',
+            'purchase-return', 'sale-return', 'currency',
             'currency-rate', 'expense-category', 'tax', 'tax-profile', 'debt', 'direct-expense', 'finance',
             'payment', 'wallet', 'wallet-transfer', 'fixed-asset', 'fixed-asset-category',
             'fixed-asset-sale', 'fixed-asset-scrap', 'fixed-asset-transfer', 'account',
-            'accounting-report-definition',
           ].some((name) => id.endsWith(`/resources/${name}`))),
-          {type: 'category', label: 'Hesabatlar', collapsed: true, items: [
-            ...resourceItems('reports').filter(({id}) => id.endsWith('/accounting-report-definition')),
-          ]},
           {type: 'category', label: 'Konfiqurasiya', collapsed: true, items: [
             ...resourceItems('accounting').filter(({id}) => id.endsWith('/account')) ,
           ]},
@@ -134,12 +126,6 @@ module.exports = {
           ...resourceItems('manufacturing'),
         ]},
         {type: 'category', label: 'Ayarlar', collapsed: true, items: [
-          {type: 'category', label: 'Sistem', collapsed: true, items: [
-            {type: 'doc', id: 'modules/platform/resources/settings', label: 'Ümumi ayarlar'},
-            ...resourceItems('platform').filter(({id}) => id.endsWith('/modules') || id.endsWith('/document-number-configuration')),
-            {type: 'doc', id: 'modules/output/index', label: 'Çap API-si'},
-            ...resourceItems('output'),
-          ]},
           {type: 'category', label: 'Online mağaza', collapsed: true, items: [
             {type: 'doc', id: 'modules/store/index', label: 'Online mağaza API-si'},
             ...resourceItems('store'),
@@ -155,13 +141,6 @@ module.exports = {
           ]},
           {type: 'category', label: 'Mühasibatlıq', collapsed: true, items: [
             ...resourceItems('accounting').filter(({id}) => id.endsWith('/tax') || id.endsWith('/tax-profile')),
-          ]},
-          {type: 'category', label: 'Təşkilat', collapsed: true, items: [
-            {type: 'doc', id: 'modules/access/index', label: 'İstifadəçi və giriş API-si'},
-            ...resourceItems('access').filter(({id}) => id.endsWith('/tenant') || id.endsWith('/branch')),
-          ]},
-          {type: 'category', label: 'İdarəetmə', collapsed: true, items: [
-            ...resourceItems('access').filter(({id}) => !id.endsWith('/tenant') && !id.endsWith('/branch')),
           ]},
         ]},
       ],

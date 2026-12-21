@@ -1,40 +1,40 @@
 ---
-sidebar_position: 8
+sidebar_position: 4
 title: Məhsul təchizatçıları
 ---
 
 # Məhsul təchizatçıları
 
-Məhsul üçün mümkün təchizatçıları, alış vahidini, qiyməti, minimum sifariş miqdarını və çatdırılma müddətini saxlayır.
+Məhsul təchizatçıları məhsulun hansı təchizatçıdan, hansı vahid, qiymət və şərtlərlə alındığını saxlayır. Stok tamamlanması bu şərtlərlə alış sifarişi təklif edir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `products`
+Integration token · `products.read/update`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `product_id` | UUID | Sətirdə istifadə olunan məhsulu müəyyən edir. |
-| `supplier_id` | UUID | Alışın aid olduğu təchizatçını göstərir. |
-| `unit_id` | UUID | Qeydi əlaqəli “unit” resursuna bağlayır. |
-| `currency_id` | UUID | Sənədin məbləğlərinin hesablandığı valyutanı seçir. |
-| `price` | number | Bir vahid üçün tətbiq olunan qiymətdir. |
-| `minimum_order_quantity` | number | Resursun “minimum order quantity” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `order_multiple` | number | Resursun “order multiple” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `lead_time_days` | number | Resursun “lead time days” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `is_preferred` | boolean | Resursun “is preferred” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
+| `id` | UUID | Kataloq sətrinin identifikatorudur. |
+| `product_id` | UUID | Məhsul. Məcburidir. |
+| `supplier_id` | UUID | Təchizatçı tərəfdaş. Məcburidir. Eyni məhsul, təchizatçı və vahid üçün bir sətir ola bilər. |
+| `unit_id` | UUID | Alış vahidi. Məcburidir. |
+| `currency_id` | UUID | Qiymətin valyutası. Məcburidir. |
+| `price` | number/null | Vahid alış qiyməti, 0-dan böyük. |
+| `minimum_order_quantity` | number | Minimum sifariş miqdarı. Göndərilməsə 0. |
+| `order_multiple` | number | Sifariş bu ədədin misli ilə yuvarlaqlaşdırılır. Göndərilməsə 0 (yuvarlaqlaşdırma yoxdur). |
+| `lead_time_days` | integer | Çatdırılma müddəti, gün (0–3650). Göndərilməsə 0. |
+| `is_preferred` | boolean | Əsas təchizatçı. `true` olanda məhsulun digər sətirlərində avtomatik `false` olur. |
+| `active` | boolean | Sətrin aktiv olması. Göndərilməsə `true`. |
+| `name` | string | Təchizatçı və vahiddən qurulan oxunaqlı ad. Yalnız oxunur. |
 
 ## Endpointlər
 
-### Məhsul təchizatçıları: təchizatçıları al
+### Siyahını al
 
 **Endpoint** · `GET /api/v1/product-suppliers`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bütün kataloq sətirlərini səhifələnmədən, əsas təchizatçı birinci olmaqla qaytarır. `product_id` və ya `filter[...]` ilə süzmək olar. Əlaqəli `product`, `supplier`, `unit`, `currency` qeydləri cavabda obyekt kimi gəlir (nümunədə qısaldılıb).
 
 **İcazə** · `products.read`
 
@@ -43,10 +43,12 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "product_id": "66666666-6666-4666-8666-666666666666"
+  },
   "body": {}
 }
 ```
@@ -57,30 +59,50 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 {
   "status": "success",
   "message": null,
-  "data": {
-    "supplier_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "unit_id": "33333333-3333-4333-8333-333333333333",
-    "price": 1,
-    "minimum_order_quantity": 1,
-    "order_multiple": 1,
-    "lead_time_days": 1,
-    "is_preferred": true,
-    "active": true
-  }
+  "data": [
+    {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "product_id": "66666666-6666-4666-8666-666666666666",
+      "supplier_id": "55555555-5555-4555-8555-555555555555",
+      "unit_id": "77777777-7777-4777-8777-777777777777",
+      "currency_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "price": "2.500000",
+      "minimum_order_quantity": "10.00000000",
+      "order_multiple": "5.00000000",
+      "lead_time_days": 3,
+      "is_preferred": true,
+      "active": true,
+      "created_at": "2026-12-21T06:00:00.000000Z",
+      "updated_at": "2026-12-21T06:00:00.000000Z",
+      "name": "Nümunə MMC — ədəd",
+      "product": {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "name": "Nümunə məhsul"
+      },
+      "supplier": {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "name": "Nümunə MMC"
+      },
+      "unit": {
+        "id": "77777777-7777-4777-8777-777777777777",
+        "name": "ədəd"
+      },
+      "currency": {
+        "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "code": "AZN"
+      }
+    }
+  ]
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Məhsul təchizatçıları: təchizatçı parametri yarat
+### Sətir yarat
 
 **Endpoint** · `POST /api/v1/product-suppliers`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Məhsul üçün təchizatçı şərtini yaradır.
 
 **İcazə** · `products.update`
 
@@ -89,19 +111,20 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "supplier_id": "33333333-3333-4333-8333-333333333333",
-    "unit_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "price": 1,
-    "minimum_order_quantity": 1,
-    "order_multiple": 1,
-    "lead_time_days": 1,
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "supplier_id": "55555555-5555-4555-8555-555555555555",
+    "unit_id": "77777777-7777-4777-8777-777777777777",
+    "currency_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    "price": 2.5,
+    "minimum_order_quantity": 10,
+    "order_multiple": 5,
+    "lead_time_days": 3,
     "is_preferred": true,
     "active": true
   }
@@ -115,29 +138,47 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": null,
   "data": {
-    "supplier_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "unit_id": "33333333-3333-4333-8333-333333333333",
-    "price": 1,
-    "minimum_order_quantity": 1,
-    "order_multiple": 1,
-    "lead_time_days": 1,
+    "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "supplier_id": "55555555-5555-4555-8555-555555555555",
+    "unit_id": "77777777-7777-4777-8777-777777777777",
+    "currency_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    "price": "2.500000",
+    "minimum_order_quantity": "10.00000000",
+    "order_multiple": "5.00000000",
+    "lead_time_days": 3,
     "is_preferred": true,
-    "active": true
+    "active": true,
+    "created_at": "2026-12-21T06:00:00.000000Z",
+    "updated_at": "2026-12-21T06:00:00.000000Z",
+    "name": "Nümunə MMC — ədəd",
+    "product": {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "name": "Nümunə məhsul"
+    },
+    "supplier": {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Nümunə MMC"
+    },
+    "unit": {
+      "id": "77777777-7777-4777-8777-777777777777",
+      "name": "ədəd"
+    },
+    "currency": {
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "code": "AZN"
+    }
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Məhsul təchizatçıları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Sətri yenilə
 
-### Məhsul təchizatçıları: təchizatçı parametrini sil
+**Endpoint** · `PUT /api/v1/product-suppliers/{productSupplier}`
 
-**Endpoint** · `DELETE /api/v1/product-suppliers/{productSupplier}`
-
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Sətri tam yeniləyir: `product_id`, `supplier_id`, `unit_id`, `currency_id` hər dəfə göndərilməlidir.
 
 **İcazə** · `products.update`
 
@@ -146,10 +187,89 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "productSupplier": "22222222-2222-4222-8222-222222222222"
+    "productSupplier": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "query": {},
+  "body": {
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "supplier_id": "55555555-5555-4555-8555-555555555555",
+    "unit_id": "77777777-7777-4777-8777-777777777777",
+    "currency_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    "price": 2.75,
+    "minimum_order_quantity": 10,
+    "order_multiple": 5,
+    "lead_time_days": 3,
+    "is_preferred": true,
+    "active": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "product_id": "66666666-6666-4666-8666-666666666666",
+    "supplier_id": "55555555-5555-4555-8555-555555555555",
+    "unit_id": "77777777-7777-4777-8777-777777777777",
+    "currency_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    "price": "2.750000",
+    "minimum_order_quantity": "10.00000000",
+    "order_multiple": "5.00000000",
+    "lead_time_days": 3,
+    "is_preferred": true,
+    "active": true,
+    "created_at": "2026-12-21T06:00:00.000000Z",
+    "updated_at": "2026-12-21T06:00:00.000000Z",
+    "name": "Nümunə MMC — ədəd",
+    "product": {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "name": "Nümunə məhsul"
+    },
+    "supplier": {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Nümunə MMC"
+    },
+    "unit": {
+      "id": "77777777-7777-4777-8777-777777777777",
+      "name": "ədəd"
+    },
+    "currency": {
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "code": "AZN"
+    }
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir.
+
+### Sətri sil
+
+**Endpoint** · `DELETE /api/v1/product-suppliers/{productSupplier}`
+
+Kataloq sətrini silir.
+
+**İcazə** · `products.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "productSupplier": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
   },
   "query": {},
   "body": {}
@@ -166,66 +286,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Məhsul təchizatçıları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Məhsul təchizatçıları: təchizatçı parametrini yenilə
-
-**Endpoint** · `PUT /api/v1/product-suppliers/{productSupplier}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `products.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "productSupplier": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "supplier_id": "33333333-3333-4333-8333-333333333333",
-    "unit_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "price": 1,
-    "minimum_order_quantity": 1,
-    "order_multiple": 1,
-    "lead_time_days": 1,
-    "is_preferred": true,
-    "active": true
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "supplier_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "unit_id": "33333333-3333-4333-8333-333333333333",
-    "price": 1,
-    "minimum_order_quantity": 1,
-    "order_multiple": 1,
-    "lead_time_days": 1,
-    "is_preferred": true,
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Məhsul təchizatçıları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır.

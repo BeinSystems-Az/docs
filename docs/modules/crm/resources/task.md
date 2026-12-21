@@ -5,74 +5,75 @@ title: CRM tapşırıqları
 
 # CRM tapşırıqları
 
-Lead ilə bağlı zəng, görüş və digər izləmə tapşırıqlarını saxlayır.
+Lead-ə və ya birbaşa tərəf-müqabilə bağlı zəng, görüş, e-poçt və izləmə tapşırıqlarını saxlayır. Tapşırıq ya `lead_id`, ya da `partner_id` ilə bağlanmalıdır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `crm_tasks`
+Integration token · `crm_tasks` · Partner modulu aktiv olmalıdır
 :::
 
-## Həyat dövrü
+| Status | Mənası |
+| --- | --- |
+| `planned` | Planlaşdırılıb (default). |
+| `in_progress` | İcradadır. |
+| `completed` | Tamamlanıb; `completed_at` avtomatik yazılır. |
+| `cancelled` | Ləğv edilib. |
 
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
-
-
-| State | Mənası | Sistem təsiri |
-| --- | --- | --- |
-| `planned` | planned | Keçid backend domain qaydaları ilə idarə edilir; təsir uyğun endpoint blokunda göstərilir. |
-| `in_progress` | İcradadır | İş başladılıb, lakin hələ tamamlanmayıb. |
-| `completed` | Tamamlanıb | İş axınının tələb olunan icrası yekunlaşıb. |
-| `cancelled` | Ləğv edilib | Əməliyyat dayandırılıb; əvvəl yaranmış nəticələr domain qaydasına görə revers edilir. |
+Status `status` sahəsinin yeniləməsi ilə dəyişir. Mərhələ planından yaranan məcburi tapşırıq ləğv edilə bilməz; əvvəlki tapşırıqları tamamlanmamış tapşırıq `in_progress` və ya `completed` edilə bilməz.
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `lead_id` | UUID | Qeydi əlaqəli “lead” resursuna bağlayır. |
-| `assigned_user_id` | UUID | Qeydi əlaqəli “assigned user” resursuna bağlayır. |
-| `created_by` | string/null | Resursun “created by” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `type` | enum/string | Əməliyyat və ya resurs variantını müəyyən edən tip dəyəridir. |
-| `subject` | string/null | Resursun “subject” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `description` | string/null | Qeyd haqqında əlavə izahdır. |
-| `priority` | enum/string | Resursun “priority” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `scheduled_at` | date/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `due_at` | date/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `remind_at` | date/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `completed_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `result` | string/null | Resursun “result” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `version` | number | Optimistic locking zamanı paralel dəyişikliyi aşkarlamaq üçün istifadə olunur. |
-| `lead_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `partner_id` | UUID | Əməliyyatın aid olduğu müştəri və ya təchizatçını göstərir. |
-| `partner_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `assigned_user_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `created_by_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `branch_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `is_overdue` | boolean | Resursun “is overdue” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `created_at` | datetime/null | Qeydin yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Qeydin son dəyişdirilmə vaxtıdır. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
+| `id` | UUID | Tapşırığın identifikatorudur. |
+| `lead_id` | UUID/null | Bağlı lead. Sonradan başqa lead-ə keçirilə bilməz. Lead verilərsə filial lead-dən götürülür. |
+| `partner_id` | UUID/null | Lead olmadıqda məcburidir; aktiv tərəf-müqabil olmalıdır. Lead-li tapşırıqda lead-in tərəf-müqabili qaytarılır. |
+| `branch_id` | UUID | Filial. Lead-siz tapşırıqda göndərilməsə, əsas filial götürülür. |
+| `department_id` | UUID/null | Şöbə. |
+| `assigned_user_id` | UUID/null | İcraçı istifadəçi. Göndərilməsə, token-in istifadəçisi yazılır; filiala aid olmalıdır. |
+| `type` | string | Tip: `call`, `meeting`, `email`, `follow_up`, `other`. Yaradılarkən məcburidir. |
+| `subject` | string | Mövzu, maks. 200 simvol. Yaradılarkən məcburidir. |
+| `description` | string/null | Təsvir, maks. 10000 simvol. |
+| `priority` | string | Prioritet: `low`, `normal`, `high`. |
+| `status` | string | Status (yuxarıdakı cədvəl). |
+| `scheduled_at` | datetime/null | Planlaşdırılmış vaxt. |
+| `due_at` | datetime/null | Son tarix. `scheduled_at`-dan əvvəl ola bilməz. |
+| `remind_at` | datetime/null | Xatırlatma vaxtı. |
+| `remind_days_before` | integer/null | `0`–`365`. Verilərsə `remind_at` = `due_at` − bu qədər gün kimi hesablanır. |
+| `result` | string/null | Nəticə qeydi, maks. 10000 simvol. |
+| `completed_at` | datetime/null | Tamamlanma vaxtı. Yalnız oxunur. |
+| `created_by` | UUID | Yaradan istifadəçi. Yalnız oxunur. |
+| `version` | integer | Paralel dəyişikliyi aşkarlamaq üçündür. Yeniləmədə uyğun gəlməsə `409`. |
+| `stage_id`, `template_key`, `sequence`, `required`, `prerequisite_task_ids`, `deadline_rule` | — | Tapşırıq mərhələ planından yaranıbsa doldurulur. Belə tapşırıqda bu sahələr, `due_at`, `remind_at` və `remind_days_before` dəyişdirilə bilməz. Yalnız oxunur. |
+| `lead_name`, `partner_name`, `assigned_user_name`, `created_by_name`, `branch_name` | string/null | Əlaqəli qeydlərin adlarıdır. |
+| `is_overdue` | boolean | Açıq tapşırığın son tarixi keçibsə `true`. |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtıdır. |
+
+Tarix-vaxt sahələri saat qurşağı olmadan göndərilərsə şirkətin saat qurşağında qəbul olunur. Tenant-da əlavə sahələr (custom fields) qurulubsa, onlar da öz adları ilə gəlir.
 
 ## Endpointlər
 
-### CRM tapşırıqları siyahısını al
+### Tapşırıq siyahısını al
 
 **Endpoint** · `GET /api/v1/crm/tasks`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Tapşırıqları səhifələnmiş siyahı kimi qaytarır (default sıralama `due_at`).
 
 **İcazə** · `crm_tasks.read`
+
+Query: `q` — `subject`, `description` üzrə axtarış; `sort`; `page`, `per_page`. Filtrlər: `filter[lead_id]`, `filter[partner_id]`, `filter[assigned_user_id]`, `filter[branch_id]`, `filter[type]`, `filter[priority]`, `filter[status]`, `filter[subject]`, `filter[stage_id]`, `filter[template_key]`, `filter[required]`, `filter[scheduled_at]`, `filter[due_at]`, `filter[remind_at]`, `filter[created_at]`, `filter[updated_at]`. `filter[partner_id]` həm birbaşa, həm də lead vasitəsilə bağlı tapşırıqları tapır.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[lead_id]": "11111111-1111-4111-8111-111111111111",
+    "filter[status]": "planned"
+  },
   "body": {}
 }
 ```
@@ -85,21 +86,44 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "status": "active",
+      "id": "99999999-9999-4999-8999-999999999999",
+      "lead_id": "11111111-1111-4111-8111-111111111111",
+      "assigned_user_id": "66666666-6666-4666-8666-666666666666",
+      "created_by": "66666666-6666-4666-8666-666666666666",
       "branch_id": "44444444-4444-4444-8444-444444444444",
-      "partner_id": "33333333-3333-4333-8333-333333333333",
-      "lead_id": "33333333-3333-4333-8333-333333333333",
-      "assigned_user_id": "33333333-3333-4333-8333-333333333333",
-      "created_by": "Nümunə dəyər",
+      "department_id": null,
       "type": "call",
-      "subject": "Müştəri ilə əlaqə",
-      "description": "Sintetik nümunə məlumatı"
+      "subject": "Müştəriyə zəng",
+      "description": null,
+      "priority": "normal",
+      "status": "planned",
+      "scheduled_at": null,
+      "due_at": "2026-12-22T10:00:00+04:00",
+      "remind_at": "2026-12-21T10:00:00+04:00",
+      "remind_days_before": 1,
+      "completed_at": null,
+      "result": null,
+      "version": 1,
+      "stage_id": null,
+      "template_key": null,
+      "sequence": null,
+      "required": false,
+      "prerequisite_task_ids": null,
+      "deadline_rule": null,
+      "lead_name": "Ofis mebeli təklifi",
+      "partner_id": "33333333-3333-4333-8333-333333333333",
+      "partner_name": "Nümunə MMC",
+      "assigned_user_name": "Nümunə İstifadəçi",
+      "created_by_name": "Nümunə İstifadəçi",
+      "branch_name": "Mərkəz",
+      "is_overdue": false,
+      "created_at": "2026-12-15T12:30:00+04:00",
+      "updated_at": "2026-12-15T12:30:00+04:00"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/crm/tasks?page=1",
+    "last": "https://erp.example.test/api/v1/crm/tasks?page=1",
     "prev": null,
     "next": null
   },
@@ -107,22 +131,23 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/crm/tasks",
     "per_page": 20,
     "to": 1,
-    "total": 1
+    "total": 1,
+    "work_views_supported": true,
+    "deadline_month_supported": true
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — query parametrləri düzgün deyil.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### CRM tapşırıqları qeydi yarat
+### Tapşırıq yarat
 
 **Endpoint** · `POST /api/v1/crm/tasks`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni tapşırıq yaradır.
 
 **İcazə** · `crm_tasks.create`
 
@@ -131,23 +156,19 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "lead_id": "33333333-3333-4333-8333-333333333333",
-    "assigned_user_id": "33333333-3333-4333-8333-333333333333",
+    "lead_id": "11111111-1111-4111-8111-111111111111",
+    "assigned_user_id": "66666666-6666-4666-8666-666666666666",
     "type": "call",
-    "subject": "Müştəri ilə əlaqə",
-    "description": "Sintetik nümunə məlumatı",
-    "priority": "low",
-    "status": "active",
-    "scheduled_at": "2026-09-22",
-    "due_at": "2026-09-22",
-    "remind_at": "2026-09-22",
-    "result": "Əməliyyat uğurla tamamlandı",
-    "version": 1
+    "subject": "Müştəriyə zəng",
+    "priority": "normal",
+    "due_at": "2026-12-22T10:00:00+04:00",
+    "remind_days_before": 1
   }
 }
 ```
@@ -159,37 +180,129 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Tapşırıq yaradıldı.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "status": "active",
+    "id": "99999999-9999-4999-8999-999999999999",
+    "lead_id": "11111111-1111-4111-8111-111111111111",
+    "assigned_user_id": "66666666-6666-4666-8666-666666666666",
     "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "lead_id": "33333333-3333-4333-8333-333333333333",
-    "assigned_user_id": "33333333-3333-4333-8333-333333333333",
-    "created_by": "Nümunə dəyər",
     "type": "call",
-    "subject": "Müştəri ilə əlaqə",
-    "description": "Sintetik nümunə məlumatı",
-    "priority": "low",
-    "scheduled_at": "2026-09-22",
-    "due_at": "2026-09-22",
-    "remind_at": "2026-09-22",
-    "completed_at": "2026-09-22T10:30:00+04:00",
-    "result": "Əməliyyat uğurla tamamlandı",
+    "subject": "Müştəriyə zəng",
+    "priority": "normal",
+    "status": "planned",
+    "due_at": "2026-12-22T10:00:00+04:00",
+    "remind_at": "2026-12-21T10:00:00+04:00",
+    "remind_days_before": 1,
+    "completed_at": null,
     "version": 1,
-    "lead_name": "Nümunə dəyər"
+    "partner_id": "33333333-3333-4333-8333-333333333333",
+    "is_overdue": false,
+    "created_at": "2026-12-15T12:30:00+04:00",
+    "updated_at": "2026-12-15T12:30:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+Response tam tapşırıq obyektidir (siyahıdakı sahələr). Qısalıq üçün bəzi sahələr göstərilməyib.
 
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — məlumat yoxlamadan keçmir, lead/tərəf-müqabil seçilməyib (`CRM_TASK_TARGET_REQUIRED`), tərəf-müqabil lead-ə uyğun deyil (`CRM_TASK_PARTNER_MISMATCH`) və ya son tarix planlaşdırılmış vaxtdan əvvəldir (`CRM_TASK_DATES_INVALID`).
 
-### CRM tapşırıqları qeydini sil
+### Tapşırığı oxu
+
+**Endpoint** · `GET /api/v1/crm/tasks/{task}`
+
+Bir tapşırığı qaytarır.
+
+**İcazə** · `crm_tasks.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "task": "99999999-9999-4999-8999-999999999999"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "99999999-9999-4999-8999-999999999999",
+    "lead_id": "11111111-1111-4111-8111-111111111111",
+    "type": "call",
+    "subject": "Müştəriyə zəng",
+    "priority": "normal",
+    "status": "planned",
+    "due_at": "2026-12-22T10:00:00+04:00",
+    "version": 1,
+    "is_overdue": false
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — tapşırıq tapılmır.
+
+### Tapşırığı yenilə və statusunu dəyiş
+
+**Endpoint** · `PATCH|PUT /api/v1/crm/tasks/{task}`
+
+Yalnız göndərilən sahələri yeniləyir. Tapşırığı bağlamaq üçün `status: "completed"` göndərin.
+
+**İcazə** · `crm_tasks.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "task": "99999999-9999-4999-8999-999999999999"
+  },
+  "query": {},
+  "body": {
+    "status": "completed",
+    "result": "Müştəri təklifi qəbul etdi",
+    "version": 1
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Tapşırıq yeniləndi.",
+  "data": {
+    "id": "99999999-9999-4999-8999-999999999999",
+    "status": "completed",
+    "result": "Müştəri təklifi qəbul etdi",
+    "completed_at": "2026-12-21T11:00:00+04:00",
+    "version": 2,
+    "is_overdue": false,
+    "updated_at": "2026-12-21T11:00:00+04:00"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — tapşırıq tapılmır; `409` — `version` köhnədir (`OPTIMISTIC_LOCK_FAILED`); `422` — məlumat yoxlamadan keçmir, lead dəyişdirilmək istənir (`CRM_TASK_LEAD_IMMUTABLE`), plan sahəsi dəyişdirilir (`CRM_TASK_PLAN_FIELD_IMMUTABLE`), məcburi tapşırıq ləğv edilir (`CRM_REQUIRED_TASK`), əvvəlki tapşırıqlar tamamlanmayıb (`CRM_TASK_PREREQUISITES`) və ya asılı tapşırıq icradadır (`CRM_TASK_DEPENDENT_ACTIVE`).
+
+### Tapşırığı sil
 
 **Endpoint** · `DELETE /api/v1/crm/tasks/{task}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Tapşırığı arxivləşdirir. Mərhələ planından yaranan tapşırıq silinmir.
 
 **İcazə** · `crm_tasks.delete`
 
@@ -198,10 +311,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "task": "22222222-2222-4222-8222-222222222222"
+    "task": "99999999-9999-4999-8999-999999999999"
   },
   "query": {},
   "body": {}
@@ -218,132 +332,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
-
-### CRM tapşırıqları qeydini oxu
-
-**Endpoint** · `GET /api/v1/crm/tasks/{task}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `crm_tasks.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "task": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "status": "active",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "lead_id": "33333333-3333-4333-8333-333333333333",
-    "assigned_user_id": "33333333-3333-4333-8333-333333333333",
-    "created_by": "Nümunə dəyər",
-    "type": "call",
-    "subject": "Müştəri ilə əlaqə",
-    "description": "Sintetik nümunə məlumatı",
-    "priority": "low",
-    "scheduled_at": "2026-09-22",
-    "due_at": "2026-09-22",
-    "remind_at": "2026-09-22",
-    "completed_at": "2026-09-22T10:30:00+04:00",
-    "result": "Əməliyyat uğurla tamamlandı",
-    "version": 1,
-    "lead_name": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### CRM tapşırıqları qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/crm/tasks/{task}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `crm_tasks.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "task": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "lead_id": "33333333-3333-4333-8333-333333333333",
-    "assigned_user_id": "33333333-3333-4333-8333-333333333333",
-    "type": "call",
-    "subject": "Müştəri ilə əlaqə",
-    "description": "Sintetik nümunə məlumatı",
-    "priority": "low",
-    "status": "active",
-    "scheduled_at": "2026-09-22",
-    "due_at": "2026-09-22",
-    "remind_at": "2026-09-22",
-    "result": "Əməliyyat uğurla tamamlandı",
-    "version": 1
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Tapşırıq yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "status": "active",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "lead_id": "33333333-3333-4333-8333-333333333333",
-    "assigned_user_id": "33333333-3333-4333-8333-333333333333",
-    "created_by": "Nümunə dəyər",
-    "type": "call",
-    "subject": "Müştəri ilə əlaqə",
-    "description": "Sintetik nümunə məlumatı",
-    "priority": "low",
-    "scheduled_at": "2026-09-22",
-    "due_at": "2026-09-22",
-    "remind_at": "2026-09-22",
-    "completed_at": "2026-09-22T10:30:00+04:00",
-    "result": "Əməliyyat uğurla tamamlandı",
-    "version": 1,
-    "lead_name": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · CRM qeydi və əlaqəli fəaliyyət tarixçəsi dəyişir; stok və jurnal nəticəsi yaranmır.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — tapşırıq tapılmır; `422` — mərhələ planının tapşırığıdır (`CRM_REQUIRED_TASK`).
