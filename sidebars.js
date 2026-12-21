@@ -285,6 +285,39 @@ module.exports = {
         {type: 'category', label: 'Restoran', collapsed: true, items: [
           {type: 'doc', id: 'user-guide/modules/restaurant/tables', label: 'Masalar'},
         ]},
+        {type: 'category', label: 'Təhsil', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/lms/students', label: 'Tələbələr'},
+          {type: 'doc', id: 'user-guide/modules/lms/teachers', label: 'Müəllimlər'},
+          {type: 'doc', id: 'user-guide/modules/lms/courses', label: 'Kurslar'},
+          {type: 'doc', id: 'user-guide/modules/lms/applications', label: 'Müraciətlər'},
+          {type: 'doc', id: 'user-guide/modules/lms/classes', label: 'Qruplar'},
+          {type: 'doc', id: 'user-guide/modules/lms/enrollments', label: 'Tələbənin kursları'},
+          {type: 'doc', id: 'user-guide/modules/lms/study-cases', label: 'Təhsil işləri'},
+        ]},
+        {type: 'category', label: 'Parkinq', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/parking/panel', label: 'Parkinq paneli'},
+          {type: 'doc', id: 'user-guide/modules/parking/history', label: 'Giriş–çıxış tarixçəsi'},
+          {type: 'doc', id: 'user-guide/modules/parking/report', label: 'Hesabat'},
+          {type: 'doc', id: 'user-guide/modules/parking/guests', label: 'Qonaqlar'},
+          {type: 'doc', id: 'user-guide/modules/parking/periods', label: 'Müddətli tariflər'},
+          {type: 'doc', id: 'user-guide/modules/parking/lots', label: 'Parkinq sahələri'},
+          {type: 'doc', id: 'user-guide/modules/parking/tariffs', label: 'Tariflər'},
+          {type: 'doc', id: 'user-guide/modules/parking/access-points', label: 'Keçid nöqtələri'},
+        ]},
+        {type: 'category', label: 'Cihazlar', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/devices/device-list', label: 'Cihazlar'},
+          {type: 'doc', id: 'user-guide/modules/devices/activity', label: 'Hadisələr və əmrlər'},
+        ]},
+        {type: 'category', label: 'Ekspeditor', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/expeditor/expeditors', label: 'Ekspeditorlar'},
+          {type: 'doc', id: 'user-guide/modules/expeditor/handovers', label: 'Təhvil'},
+          {type: 'doc', id: 'user-guide/modules/expeditor/returns', label: 'Geri qəbul'},
+        ]},
+        {type: 'category', label: 'E-poçt', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/mail/history', label: 'Tarixçə'},
+          {type: 'doc', id: 'user-guide/modules/mail/templates', label: 'Şablonlar'},
+          {type: 'doc', id: 'user-guide/modules/mail/settings', label: 'Mail ayarları'},
+        ]},
         {type: 'category', label: 'İstehsalat', collapsed: true, items: [
           {type: 'doc', id: 'user-guide/modules/manufacturing/productions', label: 'İstehsal sənədləri'},
           {type: 'doc', id: 'user-guide/modules/manufacturing/orders', label: 'İstehsal sifarişləri'},
