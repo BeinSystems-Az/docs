@@ -5,21 +5,24 @@ title: Ölkələr
 
 # Ölkələr
 
-Ölkələr tərəfdaş, vergi profili və təşkilat məlumatlarında istifadə olunan iki hərfli ölkə kataloqudur.
+Ölkələr tərəfdaş və təşkilat məlumatlarında istifadə olunan ölkə kataloqudur.
 
 :::info Kontekst
-`Authorization: Bearer <token>` · tenant konteksti · `countries.read/create/update/delete`
+Integration token · `countries.read/create/update/delete`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `id` | UUID | Ölkənin əlaqəli resurslarda istifadə olunan identifikatorudur. |
-| `code` | string | İki hərfli ölkə kodudur. |
-| `name` | string | Ölkənin istifadəçiyə görünən adıdır. |
+| `id` | UUID | Ölkənin ID-si (məs. tərəfdaşın `country_id` sahəsi). |
+| `code` | string, tələb olunur | İki böyük hərfli unikal ölkə kodu (`AZ`, `GE`). Yaradıldıqdan sonra dəyişdirilə bilməz. |
+| `name` | string, tələb olunur | Ölkənin adı (maks. 255). |
+| `system_key` | string/null, yalnız oxunur | Sistem ölkələrinin açarı; doluysa ölkə silinə bilməz. |
+
+## Siyahı parametrləri
+
+- `page`, `per_page` — səhifələmə.
 
 ## Endpointlər
 
@@ -27,7 +30,7 @@ Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-
 
 **Endpoint** · `GET /api/v1/countries`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Ölkə kataloqunu səhifələnmiş qaytarır.
 
 **İcazə** · `countries.read`
 
@@ -36,7 +39,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
@@ -55,14 +58,17 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": "Qeydlər uğurla siyahılandı.",
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "code": "AZ",
-      "name": "Azərbaycan"
+      "id": "11111111-1111-4111-8111-111111111111",
+      "code": "GE",
+      "name": "Gürcüstan",
+      "created_at": "2026-12-21T00:00:00+04:00",
+      "updated_at": "2026-12-21T00:00:00+04:00",
+      "system_key": null
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/countries?page=1",
-    "last": "https://erp.example.test/api/v1/countries?page=1",
+    "first": "https://erp.example.test/api/v1/...?page=1",
+    "last": "https://erp.example.test/api/v1/...?page=1",
     "prev": null,
     "next": null
   },
@@ -70,6 +76,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/...",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -77,15 +84,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Ölkələr qeydi yarat
+### Ölkə yarat
 
 **Endpoint** · `POST /api/v1/countries`
 
-Route mövcuddur, lakin cari controller body field-lərini validation nəticəsinə daxil etmir.
+Yeni ölkə əlavə edir.
 
 **İcazə** · `countries.create`
 
@@ -94,34 +99,130 @@ Route mövcuddur, lakin cari controller body field-lərini validation nəticəsi
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "code": "TR",
-    "name": "Türkiyə"
+    "code": "GE",
+    "name": "Gürcüstan"
   }
 }
 ```
 
-**Response JSON · `500`**
+**Response JSON · `201`**
 
 ```json
 {
-  "message": "Server Error"
+  "status": "success",
+  "message": "Qeyd uğurla yaradıldı.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "code": "GE",
+    "name": "Gürcüstan",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "system_key": null
+  }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır; `403` — `countries.create` icazəsi yoxdur; `500` — body validation-dan boş keçdiyi üçün `code` və `name` DB məhdudiyyətləri create-i bloklayır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Qeyd yaranmır. İşlək write kontraktı backend-də implement edilənədək bu endpoint istifadə olunmamalıdır.
+### Ölkəni oxu
 
-### Ölkələr qeydini sil
+**Endpoint** · `GET /api/v1/countries/{country}`
+
+Bir qeydi qaytarır.
+
+**İcazə** · `countries.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "country": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla gətirildi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "code": "GE",
+    "name": "Gürcüstan",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "system_key": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
+
+### Ölkəni yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/countries/{country}`
+
+Ölkənin adını yeniləyir. `code` və `name` göndərilməlidir; `code` mövcud dəyərlə eyni olmalıdır.
+
+**İcazə** · `countries.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "country": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "code": "GE",
+    "name": "Gürcüstan"
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "code": "GE",
+    "name": "Gürcüstan",
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "system_key": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir və ya `code` dəyişdirilib.
+
+### Ölkəni sil
 
 **Endpoint** · `DELETE /api/v1/countries/{country}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Ölkəni silir. Sistem ölkəsi, təşkilatın ölkəsi və tərəfdaşlarda istifadə olunan ölkə silinmir.
 
 **İcazə** · `countries.delete`
 
@@ -130,10 +231,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "country": "22222222-2222-4222-8222-222222222222"
+    "country": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -150,91 +252,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Ölkələr konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Ölkələr qeydini oxu
-
-**Endpoint** · `GET /api/v1/countries/{country}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `countries.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "country": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla gətirildi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "AZ",
-    "name": "Azərbaycan"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Ölkələr qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/countries/{country}`
-
-Route `200` qaytarsa da cari controller body field-lərini atır və mövcud qeydi dəyişmədən geri qaytarır.
-
-**İcazə** · `countries.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "country": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "code": "TR",
-    "name": "Türkiyə"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "AZ",
-    "name": "Azərbaycan"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır; `403` — `countries.update` icazəsi yoxdur; `404` — ölkə tapılmır.
-
-**Biznes təsiri** · Cari implementasiyada dəyişiklik edilmir; response əvvəlki qeydi qaytarır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `409` — sistem ölkəsi, təşkilat ölkəsi və ya tərəfdaşda istifadə olunur.

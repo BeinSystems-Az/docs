@@ -25,7 +25,6 @@ const config = {
       {
         docs: {
           sidebarPath: require.resolve('./sidebars.js'),
-          editUrl: 'https://github.com/BeinSystems-Az/docs/edit/main/',
         },
         blog: false,
         theme: {
@@ -43,7 +42,6 @@ const config = {
         {to: '/docs/user-guide', label: 'Təlimat', position: 'left'},
         {to: '/docs/glossary', label: 'Lüğət', position: 'left'},
         {to: '/docs/faq', label: 'FAQ', position: 'left'},
-        {href: 'https://github.com/BeinSystems-Az/docs', label: 'GitHub', position: 'right'},
       ],
     },
     footer: {

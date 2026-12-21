@@ -4,18 +4,22 @@ title: Vəzifələr
 
 # Vəzifələr
 
+Əməkdaşın iş təyinatında seçilən vəzifələr siyahısı (`job_id`).
+
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · uyğun resurs permission-ı
+Integration token · `jobs` · HR modulu aktiv olmalıdır
 :::
 
 ## Field-lər
 
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `id` | UUID | Vəzifə ID-si. |
-| `name` | dəyər | Vəzifə adı. |
-| `code` | dəyər | Unikal qısa kod. |
-| `active` | dəyər | İstifadə vəziyyəti. |
+| `id` | UUID | Vəzifənin identifikatorudur. |
+| `name` | string | Vəzifə adı, maks. 120 simvol. Yaradılarkən və yenilənərkən məcburidir. |
+| `code` | string/null | Unikal qısa kod, maks. 40 simvol. |
+| `active` | boolean | Passiv vəzifə yeni təyinatlarda seçilə bilməz. |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtı. |
+| `deleted_at` | datetime/null | Arxivləşdirilmə vaxtı. |
 
 ## Endpointlər
 
@@ -23,14 +27,18 @@ title: Vəzifələr
 
 **Endpoint** · `GET /api/v1/hr/jobs`
 
-HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
+Ada görə sıralı, səhifələnmiş siyahı qaytarır.
+
+**İcazə** · `jobs.read`
+
+Query: `search` (və ya `q`, `name`) — ad və kod üzrə axtarış; `active`; `page`, `per_page`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
@@ -46,41 +54,58 @@ HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
 {
   "status": "success",
   "message": null,
-  "data": [],
+  "data": [
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Satış meneceri",
+      "code": "SALES_MGR",
+      "active": true,
+      "created_at": "2026-07-25T10:00:00+04:00",
+      "updated_at": "2026-07-25T10:00:00+04:00",
+      "deleted_at": null
+    }
+  ],
   "links": {
+    "first": "https://erp.example.test/api/v1/hr/jobs?page=1",
+    "last": "https://erp.example.test/api/v1/hr/jobs?page=1",
     "prev": null,
     "next": null
   },
   "meta": {
     "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "path": "https://erp.example.test/api/v1/hr/jobs",
     "per_page": 20,
-    "total": 0
+    "to": 1,
+    "total": 1
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · Yoxdur; məlumat oxunur.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur.
 
 ### Vəzifə yarat
 
 **Endpoint** · `POST /api/v1/hr/jobs`
 
-HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
+Yeni vəzifə yaradır.
+
+**İcazə** · `jobs.create`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Mühasib",
-    "code": "ACC",
+    "name": "Satış meneceri",
+    "code": "SALES_MGR",
     "active": true
   }
 }
@@ -91,35 +116,38 @@ HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "Vəzifə yaradıldı.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Mühasib",
-    "code": "ACC",
-    "active": true
+    "id": "55555555-5555-4555-8555-555555555555",
+    "name": "Satış meneceri",
+    "code": "SALES_MGR",
+    "active": true,
+    "created_at": "2026-07-25T10:00:00+04:00",
+    "updated_at": "2026-07-25T10:00:00+04:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · active görünürlük bayrağıdır; vəzifə özü maaş hesablamır.
+**Xətalar** · `403` — icazə yoxdur; `422` — `name` yoxdur və ya `code` təkrarlanır.
 
 ### Vəzifəni oxu
 
 **Endpoint** · `GET /api/v1/hr/jobs/{job}`
 
-HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
+Bir vəzifəni qaytarır.
+
+**İcazə** · `jobs.read`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "job": "22222222-2222-4222-8222-222222222222"
+    "job": "55555555-5555-4555-8555-555555555555"
   },
   "query": {},
   "body": {}
@@ -133,38 +161,43 @@ HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
   "status": "success",
   "message": null,
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Mühasib",
-    "code": "ACC",
-    "active": true
+    "id": "55555555-5555-4555-8555-555555555555",
+    "name": "Satış meneceri",
+    "code": "SALES_MGR",
+    "active": true,
+    "created_at": "2026-07-25T10:00:00+04:00",
+    "updated_at": "2026-07-25T10:00:00+04:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `404` — path-dəki qeyd tapılmır; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · Yoxdur; məlumat oxunur.
+**Xətalar** · `403` — icazə yoxdur; `404` — vəzifə tapılmadı.
 
 ### Vəzifəni yenilə
 
 **Endpoint** · `PUT|PATCH /api/v1/hr/jobs/{job}`
 
-HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
+Vəzifəni yeniləyir; `name` hər dəfə göndərilməlidir.
+
+**İcazə** · `jobs.update`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "job": "22222222-2222-4222-8222-222222222222"
+    "job": "55555555-5555-4555-8555-555555555555"
   },
   "query": {},
   "body": {
-    "name": "Baş mühasib",
-    "code": "ACC"
+    "name": "Satış meneceri",
+    "code": "SALES_MGR",
+    "active": true
   }
 }
 ```
@@ -174,35 +207,39 @@ HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "Vəzifə yeniləndi.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Baş mühasib",
-    "code": "ACC",
-    "active": true
+    "id": "55555555-5555-4555-8555-555555555555",
+    "name": "Satış meneceri",
+    "code": "SALES_MGR",
+    "active": true,
+    "created_at": "2026-07-25T10:00:00+04:00",
+    "updated_at": "2026-07-25T10:00:00+04:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `404` — path-dəki qeyd tapılmır; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · active görünürlük bayrağıdır; vəzifə özü maaş hesablamır.
+**Xətalar** · `403` — icazə yoxdur; `404` — vəzifə tapılmadı; `422` — `name` yoxdur və ya `code` təkrarlanır.
 
 ### Vəzifəni arxivləşdir
 
 **Endpoint** · `DELETE /api/v1/hr/jobs/{job}`
 
-HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
+Vəzifəni arxivləşdirir. İş təyinatında və ya kadr sənədində istifadə olunan vəzifə arxivləşdirilə bilməz.
+
+**İcazə** · `jobs.delete`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "job": "22222222-2222-4222-8222-222222222222"
+    "job": "55555555-5555-4555-8555-555555555555"
   },
   "query": {},
   "body": {}
@@ -214,11 +251,9 @@ HR iş təyinatında istifadə olunan vəzifə master qeydlərini saxlayır.
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "Vəzifə arxivləşdirildi.",
   "data": null
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `404` — path-dəki qeyd tapılmır; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · Qeyd arxivləşdirilir; stok və jurnal dəyişmir.
+**Xətalar** · `403` — icazə yoxdur; `404` — vəzifə tapılmadı; `422` — vəzifə iş tarixçəsində istifadə olunur.

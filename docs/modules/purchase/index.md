@@ -11,5 +11,5 @@ Bu modulun API resursları aşağıdadır. Endpoint kontraktı üçün resurs s�
 
 | Resurs | Nə üçün istifadə olunur |
 | --- | --- |
-| [Alış sifarişləri](../../api/purchasing/orders) | Alış sifarişləri üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Alış qəbzləri](../../api/purchasing/receipts) | Alış qəbzləri üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
+| [Alış sifarişləri](../../api/purchasing/orders) | Təchizatçıdan alış sifarişi yaratmaq, təsdiqləmək və ləğv etmək. |
+| [Alış qəbzləri](../../api/purchasing/receipts) | Malın anbara qəbulu və təchizatçı borcu; avans tətbiqi. |

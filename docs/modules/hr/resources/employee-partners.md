@@ -4,17 +4,20 @@ title: Əməkdaş üçün şəxslər
 
 # Əməkdaş üçün şəxslər
 
+Hələ heç bir əməkdaşa bağlanmamış aktiv fiziki şəxs partnerləri. Mövcud şəxsdən əməkdaş yaradanda onun `id`-si [Əməkdaşlar](./employees) sorğusunda `partner_id` kimi göndərilir.
+
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · uyğun resurs permission-ı
+Integration token · `employees`
 :::
 
 ## Field-lər
 
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `id` | UUID | Partner şəxs ID-si. |
-| `name` | dəyər | Şəxsin görünən adı. |
-| `phone` | dəyər | Şəxsin telefonu. |
+| `id` | UUID | Partner (fiziki şəxs) identifikatorudur. |
+| `name` | string | Ad və soyad birlikdə. |
+| `phone` | string/null | Telefon. |
+| `created_at`, `updated_at` | datetime | Yalnız siyahıda: yaradılma və son dəyişmə vaxtı. |
 
 ## Endpointlər
 
@@ -22,14 +25,18 @@ title: Əməkdaş üçün şəxslər
 
 **Endpoint** · `GET /api/v1/hr/employee-partners`
 
-Əməkdaş qeydinə bağlana bilən, hələ bağlanmamış fiziki şəxsləri göstərir; yeni şəxs yaratmır.
+Əməkdaşa bağlanmamış aktiv fiziki şəxsləri ada görə sıralı, səhifələnmiş qaytarır.
+
+**İcazə** · `employees.read`
+
+Query: `q` (və ya `search`) — ad, soyad, telefon üzrə axtarış; `page`, `per_page`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
@@ -45,38 +52,52 @@ title: Əməkdaş üçün şəxslər
 {
   "status": "success",
   "message": null,
-  "data": [],
+  "data": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Aysel Əliyeva",
+      "phone": "+994500000000",
+      "created_at": "2026-07-25T10:00:00+04:00",
+      "updated_at": "2026-07-25T10:00:00+04:00"
+    }
+  ],
   "links": {
+    "first": "https://erp.example.test/api/v1/hr/employee-partners?page=1",
+    "last": "https://erp.example.test/api/v1/hr/employee-partners?page=1",
     "prev": null,
     "next": null
   },
   "meta": {
     "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "path": "https://erp.example.test/api/v1/hr/employee-partners",
     "per_page": 20,
-    "total": 0
+    "to": 1,
+    "total": 1
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · Yoxdur; məlumat oxunur.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur.
 
 ### Şəxsi oxu
 
 **Endpoint** · `GET /api/v1/hr/employee-partners/{partner}`
 
-Əməkdaş qeydinə bağlana bilən, hələ bağlanmamış fiziki şəxsləri göstərir; yeni şəxs yaratmır.
+Bir fiziki şəxsi qaytarır.
+
+**İcazə** · `employees.read`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer synthetic.jwt.token"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "partner": "22222222-2222-4222-8222-222222222222"
+    "partner": "33333333-3333-4333-8333-333333333333"
   },
   "query": {},
   "body": {}
@@ -90,13 +111,11 @@ title: Əməkdaş üçün şəxslər
   "status": "success",
   "message": null,
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
+    "id": "33333333-3333-4333-8333-333333333333",
     "name": "Aysel Əliyeva",
-    "phone": "+994501234567"
+    "phone": "+994500000000"
   }
 }
 ```
 
-**Xətalar** · `401/403` — giriş və ya icazə yoxdur; `404` — path-dəki qeyd tapılmır; `422` — input və ya domain qaydası pozulur.
-
-**Biznes təsiri** · Yoxdur; məlumat oxunur.
+**Xətalar** · `403` — icazə yoxdur; `404` — fiziki şəxs tapılmadı.

@@ -5,63 +5,50 @@ title: Jurnal yazılışları
 
 # Jurnal yazılışları
 
-Baş kitabın debit və kredit sətirlərindən ibarət jurnal yazılışını idarə edir.
+Debet və kredit sətirlərindən ibarət manual jurnal yazılışlarını idarə edir, jurnal hesabatını və jurnal sətirlərini qaytarır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `accounting_entries`
+Integration token · `accounting_entries`, `accounting_entry_items`
 :::
-
-## Həyat dövrü
-
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
-
-
-| State | Mənası | Sistem təsiri |
-| --- | --- | --- |
-| `user_id` | UUID | Sənədi yaradan User hesabı; sistem tərəfindən təyin olunur və dəyişmir. |
-| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si; açıq seçilə, dəyişdirilə və təmizlənə bilər. |
-| `draft` | Qaralama | Redaktə edilə bilər; post edilmiş əməliyyat nəticəsi yoxdur. |
-| `posted` | Post edilib | Əməliyyat yekunlaşıb; moduldan asılı olaraq stok, baş kitab, vergi və ya borc nəticəsi yaranır. |
-| `cancelled` | Ləğv edilib | Əməliyyat dayandırılıb; əvvəl yaranmış nəticələr domain qaydasına görə revers edilir. |
-| `reversed` | Revers edilib | Əvvəlki post edilmiş nəticə əks jurnal və ya hərəkətlə geri çevrilib. |
 
 ## Field-lər
 
-**Sənəd identifikasiyası.** `user_id` dəyişməyən yaradan User hesabıdır; `owner_id` dəyişdirilə və boş saxlanıla bilən cavabdeh Employee qeydidir. İstifadəçi ilə yaradılan sənəddə ilkin cavabdeh həmin istifadəçiyə bağlı aktiv əməkdaş olur. İnteqrasiya və fon əməliyyatında cavabdeh açıq seçilməyibsə boş qalır. İstifadəçi əməkdaş qeydinə bağlı deyilsə əl ilə sənəd yarada bilmir.
-
-
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `partner_id` | UUID | Əməliyyatın aid olduğu müştəri və ya təchizatçını göstərir. |
-| `date` | date/null | Əməliyyatın biznes tarixidir. |
-| `invoice_date` | datetime/null | Resursun “invoice date” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `due_date` | datetime/null | Resursun “due date” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `ref` | string/null | Xarici və ya daxili sənəd istinad nömrəsidir. |
-| `move_type` | enum/string | Əməliyyat və ya resurs variantını müəyyən edən tip dəyəridir. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `currency_id` | UUID | Sənədin məbləğlərinin hesablandığı valyutanı seçir. |
-| `amount_total` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `amount_untaxed` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `amount_tax` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `reversed_entry_id` | UUID | Qeydi əlaqəli “reversed entry” resursuna bağlayır. |
-| `reversal_entry_id` | UUID | Qeydi əlaqəli “reversal entry” resursuna bağlayır. |
-| `source_type` | enum/string | Əməliyyat və ya resurs variantını müəyyən edən tip dəyəridir. |
-| `source_id` | UUID | Qeydi əlaqəli “source” resursuna bağlayır. |
-| `origin_type` | enum/string | Əməliyyat və ya resurs variantını müəyyən edən tip dəyəridir. |
-| `origin_id` | UUID | Qeydi əlaqəli “origin” resursuna bağlayır. |
+| `id` | UUID | Jurnal yazılışının ID-si. |
+| `date` | date, tələb olunur | Yazılış tarixi. |
+| `name` | string/null | Sənəd nömrəsi (maks. 255). |
+| `ref` | string/null | Xarici istinad (maks. 255). |
+| `currency_id` | UUID/null | Bütün sətirlərin valyutası. |
+| `items[]` | array, min. 2, tələb olunur | Sətirlər: `account_id` (UUID, tələb olunur), `debit` və `credit` (≥ 0, tələb olunur), `partner_id` (UUID/null), `name` (maks. 255). Təsdiq üçün debit və kredit cəmləri bərabər olmalıdır. |
+| `state` | `draft` \| `posted` \| `cancelled`, yalnız oxunur | Vəziyyət; yeni yazılış `draft` yaranır. |
+| `move_type` | string, yalnız oxunur | Manual yazılış üçün `entry`. |
+| `source_type`, `source_id` | yalnız oxunur | Yazılış başqa sənəddən (ödəniş, xərc, qaytarış və s.) yaranıbsa həmin sənəd. Belə yazılışlar yalnız öz sənədi ilə dəyişir. |
+| `amount_total` | decimal string, yalnız oxunur | Yazılışın məbləği. |
+| `items[]` (cavab) | array, yalnız oxunur | Detal cavabında sətirlər: `debit`, `credit`, `amount_currency`, `amount_residual`, `matching_status`, `is_reconciled`, `account_name`, `counterpart_account_name` və iç-içə `account`, `partner`, `currency` obyektləri. |
+
+## Vəziyyətlər
+
+| State | Məna | Davranış |
+| --- | --- | --- |
+| `draft` | Qaralama | Redaktə və silmə mümkündür; uçot nəticəsi yoxdur. |
+| `posted` | Təsdiqlənib | Sənəd yekunlaşıb və uçot nəticəsi yaranıb. |
+| `cancelled` | Ləğv edilib | Təsdiqlənmiş sənədin nəticəsi əks yazılışla geri qaytarılıb. |
+
+Yalnız `draft` yazılış redaktə olunur. Vəziyyət və silmə yalnız manual yazılışlar üçündür; sənəddən yaranmış yazılış üçün `422` qaytarılır.
+
+## Siyahı parametrləri
+
+- `GET /api/v1/accounting-entries`: `date_from`, `date_to`, `posted` (boolean), `account_id`, `account_ids[]`, `partner_ids[]`, `source_type`, `owner_id`, `department_id`, `search`.
+- `GET /api/v1/manual-accounting-entries`: `filter[partner_id]`, `filter[date]`, `filter[invoice_date]`, `filter[move_type]`, `filter[state]`, `filter[currency_id]`, `filter[source_type]`, `filter[source_id]`, `filter[origin_type]`, `filter[origin_id]`, `filter[created_at]`; `archive_view`; `page`, `per_page`.
 
 ## Endpointlər
 
-### Jurnal yazılışları siyahısını al
+### Jurnal hesabatını al
 
 **Endpoint** · `GET /api/v1/accounting-entries`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bütün yazılışların (manual və sənədlərdən yaranan) jurnal hesabatını qaytarır. Naməlum parametr `422` verir.
 
 **İcazə** · `accounting_entries.read`
 
@@ -70,10 +57,21 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "date_from": "2026-12-01",
+    "date_to": "2026-12-31",
+    "posted": true,
+    "account_id": null,
+    "account_ids": [],
+    "partner_ids": [],
+    "source_type": null,
+    "owner_id": null,
+    "department_id": null,
+    "search": null
+  },
   "body": {}
 }
 ```
@@ -87,367 +85,85 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "data": {
     "report": {
       "key": "journal-entries",
-      "title": "Əməliyyat jurnalı",
-      "category": "accounting",
+      "title": "Mühasibat yazılışları jurnalı",
+      "category": "ledger",
       "type": "journal"
     },
     "columns": [
       {
         "key": "date",
-        "label": "Tarix"
+        "label": "Tarix",
+        "type": "date"
       },
       {
-        "key": "name",
-        "label": "Sənəd"
-      },
-      {
-        "key": "debit",
-        "label": "Debet"
-      },
-      {
-        "key": "credit",
-        "label": "Kredit"
+        "key": "ref",
+        "label": "Sənəd nömrəsi"
       }
     ],
     "rows": [
       {
-        "id": "22222222-2222-4222-8222-222222222222",
-        "date": "2026-09-22",
-        "name": "JE-0001",
-        "debit": 125,
-        "credit": 125
+        "key": "journal_entry_11111111-1111-4111-8111-111111111111",
+        "label": "ADJ-12",
+        "item_type": "journal_entry",
+        "level": 0,
+        "parent_key": null,
+        "values": {
+          "date": "2026-12-21",
+          "ref": "ADJ-12",
+          "description": "Düzəliş",
+          "partner_name": null,
+          "amount_total": "100.0000",
+          "currency_code": "AZN",
+          "state": "posted",
+          "document_resource": null,
+          "document_id": null,
+          "document_link": null
+        },
+        "drilldown": {
+          "journal_entry_id": "11111111-1111-4111-8111-111111111111",
+          "document_resource": null,
+          "document_id": null,
+          "document_link": null,
+          "debit_items": [],
+          "credit_items": []
+        },
+        "date": "2026-12-21",
+        "ref": "ADJ-12",
+        "description": "Düzəliş",
+        "partner_name": null,
+        "amount_total": "100.0000",
+        "currency_code": "AZN",
+        "state": "posted",
+        "document_resource": null,
+        "document_id": null,
+        "document_link": null
       }
     ],
-    "totals": {
-      "debit": 125,
-      "credit": 125
+    "totals": {},
+    "meta": {
+      "totals": {
+        "values": {
+          "amount_total": "100.0000"
+        },
+        "by_currency": []
+      }
     },
     "filters": {},
     "warnings": [],
     "context_notices": [],
-    "currency": {
-      "code": "AZN",
-      "symbol": "₼"
-    },
-    "generated_at": "2026-09-22T10:30:00+04:00"
+    "currency": {},
+    "generated_at": "2026-12-21T10:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Jurnal yazılışları qeydi yarat
-
-**Endpoint** · `POST /api/v1/accounting-entries`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `accounting_entries.create`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {},
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd",
-    "date": "2026-09-22",
-    "ref": "REF-0001",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "items": [
-      {
-        "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
-      }
-    ]
-  }
-}
-```
-
-**Response JSON · `201`**
-
-```json
-{
-  "status": "success",
-  "message": "Əməliyyat yazılışı yaradıldı.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "items": [
-      {
-        "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
-      }
-    ],
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Jurnal yazılışları qeydini sil
-
-**Endpoint** · `DELETE /api/v1/accounting-entries/{accounting_entry}`
-
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
-
-**İcazə** · `accounting_entries.delete`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "accounting_entry": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla silindi.",
-  "data": null
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Jurnal yazılışları qeydini oxu
-
-**Endpoint** · `GET /api/v1/accounting-entries/{accounting_entry}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `accounting_entries.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "accounting_entry": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla gətirildi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard",
-    "source_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Jurnal yazılışları qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/accounting-entries/{accounting_entry}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `accounting_entries.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "accounting_entry": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd",
-    "date": "2026-09-22",
-    "ref": "REF-0001",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "items": [
-      {
-        "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
-      }
-    ]
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Əməliyyat yazılışı yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "items": [
-      {
-        "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
-      }
-    ],
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Jurnal yazılışları state-ni dəyiş
-
-**Endpoint** · `PATCH /api/v1/accounting-entries/{entry}/state`
-
-Resursun lifecycle vəziyyətini backend keçid qaydalarına uyğun dəyişir.
-
-**İcazə** · `accounting_entries.__document_transition__`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "entry": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "state": "posted"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Status yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard",
-    "source_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Jurnal yazılışları: manual yazılışları siyahıla
+### Manual yazılışları siyahıla
 
 **Endpoint** · `GET /api/v1/manual-accounting-entries`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Yalnız manual jurnal yazılışlarını səhifələnmiş siyahı kimi qaytarır.
 
 **İcazə** · `accounting_entries.read`
 
@@ -456,10 +172,14 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[state]": "posted",
+    "filter[date][from]": "2026-12-01",
+    "archive_view": "current"
+  },
   "body": {}
 }
 ```
@@ -472,29 +192,37 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": "Əməliyyat yazılışları siyahılandı.",
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "name": "Nümunə qeyd",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "JE-0001",
+      "branch_id": "88888888-8888-4888-8888-888888888888",
+      "partner_id": null,
+      "date": "2026-12-21T00:00:00+04:00",
+      "invoice_date": null,
+      "due_date": null,
+      "ref": "ADJ-12",
+      "move_type": "entry",
       "state": "draft",
-      "branch_id": "44444444-4444-4444-8444-444444444444",
-      "partner_id": "33333333-3333-4333-8333-333333333333",
-      "date": "2026-09-22",
-      "currency_id": "33333333-3333-4333-8333-333333333333",
-      "amount_total": 1,
-      "invoice_date": "2026-09-22",
-      "due_date": "2026-09-22",
-      "ref": "REF-0001",
-      "move_type": "standard",
-      "amount_untaxed": 1,
-      "amount_tax": 1,
-      "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-      "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-      "source_type": "standard",
-      "source_id": "33333333-3333-4333-8333-333333333333"
+      "currency_id": "44444444-4444-4444-8444-444444444444",
+      "user_id": "77777777-7777-4777-8777-777777777777",
+      "amount_total": "100.0000",
+      "amount_untaxed": "0.0000",
+      "amount_tax": "0.0000",
+      "reversed_entry_id": null,
+      "reversal_entry_id": null,
+      "source_type": null,
+      "source_id": null,
+      "origin_type": null,
+      "origin_id": null,
+      "archived_at": null,
+      "created_at": "2026-12-21T00:00:00+04:00",
+      "updated_at": "2026-12-21T00:00:00+04:00",
+      "currency_name": "Azərbaycan manatı",
+      "branch_name": "Mərkəz"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/...?page=1",
+    "last": "https://erp.example.test/api/v1/...?page=1",
     "prev": null,
     "next": null
   },
@@ -502,6 +230,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/...",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -509,15 +238,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
+### Manual yazılış yarat
 
-### Jurnal yazılışları qeydi yarat
+**Endpoint** · `POST /api/v1/accounting-entries`
 
-**Endpoint** · `POST /api/v1/manual-accounting-entries`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Qaralama vəziyyətində manual jurnal yazılışı yaradır. `POST /api/v1/manual-accounting-entries` eyni işi görür.
 
 **İcazə** · `accounting_entries.create`
 
@@ -526,22 +253,30 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "date": "2026-09-22",
-    "ref": "REF-0001",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
+    "date": "2026-12-21",
+    "name": null,
+    "ref": "ADJ-12",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
     "items": [
       {
+        "account_id": "22222222-2222-4222-8222-222222222222",
+        "partner_id": null,
+        "name": "Düzəliş",
+        "debit": "100.00",
+        "credit": "0"
+      },
+      {
         "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
+        "partner_id": null,
+        "name": "Düzəliş",
+        "debit": "0",
+        "credit": "100.00"
       }
     ]
   }
@@ -555,57 +290,343 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Əməliyyat yazılışı yaradıldı.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "JE-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "partner_id": null,
+    "date": "2026-12-21T00:00:00+04:00",
+    "invoice_date": null,
+    "due_date": null,
+    "ref": "ADJ-12",
+    "move_type": "entry",
     "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "amount_total": "100.0000",
+    "amount_untaxed": "0.0000",
+    "amount_tax": "0.0000",
+    "reversed_entry_id": null,
+    "reversal_entry_id": null,
+    "source_type": null,
+    "source_id": null,
+    "origin_type": null,
+    "origin_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
     "items": [
       {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
+        "account_id": "22222222-2222-4222-8222-222222222222",
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "100.0000",
+        "credit": "0.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
+      },
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
         "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "0.0000",
+        "credit": "100.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
       }
     ],
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard"
+    "is_archived": false,
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+### Yazılışı oxu
 
-### Jurnal yazılışları state-ni dəyiş
+**Endpoint** · `GET /api/v1/accounting-entries/{accounting_entry}`
 
-**Endpoint** · `PATCH /api/v1/manual-accounting-entries/{entry}/state`
+Bir jurnal yazılışını sətirləri ilə qaytarır. `GET /api/v1/manual-accounting-entries/{manual_accounting_entry}` eyni cavabı verir.
 
-Resursun lifecycle vəziyyətini backend keçid qaydalarına uyğun dəyişir.
-
-**İcazə** · `accounting_entries.__document_transition__`
+**İcazə** · `accounting_entries.read`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "entry": "22222222-2222-4222-8222-222222222222"
+    "accounting_entry": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla gətirildi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "JE-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "partner_id": null,
+    "date": "2026-12-21T00:00:00+04:00",
+    "invoice_date": null,
+    "due_date": null,
+    "ref": "ADJ-12",
+    "move_type": "entry",
+    "state": "draft",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "amount_total": "100.0000",
+    "amount_untaxed": "0.0000",
+    "amount_tax": "0.0000",
+    "reversed_entry_id": null,
+    "reversal_entry_id": null,
+    "source_type": null,
+    "source_id": null,
+    "origin_type": null,
+    "origin_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
+    "items": [
+      {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
+        "account_id": "22222222-2222-4222-8222-222222222222",
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "100.0000",
+        "credit": "0.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
+      },
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
+        "account_id": "33333333-3333-4333-8333-333333333333",
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "0.0000",
+        "credit": "100.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
+      }
+    ],
+    "is_archived": false,
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
+
+### Yazılışı yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/accounting-entries/{accounting_entry}`
+
+Qaralama manual yazılışı yeniləyir; `items` bütün sətirləri əvəz edir. `/api/v1/manual-accounting-entries/{manual_accounting_entry}` eyni işi görür.
+
+**İcazə** · `accounting_entries.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "accounting_entry": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "date": "2026-12-21",
+    "name": null,
+    "ref": "ADJ-12",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "items": [
+      {
+        "account_id": "22222222-2222-4222-8222-222222222222",
+        "partner_id": null,
+        "name": "Düzəliş",
+        "debit": "100.00",
+        "credit": "0"
+      },
+      {
+        "account_id": "33333333-3333-4333-8333-333333333333",
+        "partner_id": null,
+        "name": "Düzəliş",
+        "debit": "0",
+        "credit": "100.00"
+      }
+    ]
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Əməliyyat yazılışı yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "JE-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "partner_id": null,
+    "date": "2026-12-21T00:00:00+04:00",
+    "invoice_date": null,
+    "due_date": null,
+    "ref": "ADJ-12",
+    "move_type": "entry",
+    "state": "draft",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "amount_total": "100.0000",
+    "amount_untaxed": "0.0000",
+    "amount_tax": "0.0000",
+    "reversed_entry_id": null,
+    "reversal_entry_id": null,
+    "source_type": null,
+    "source_id": null,
+    "origin_type": null,
+    "origin_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
+    "items": [
+      {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
+        "account_id": "22222222-2222-4222-8222-222222222222",
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "100.0000",
+        "credit": "0.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
+      },
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
+        "account_id": "33333333-3333-4333-8333-333333333333",
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "0.0000",
+        "credit": "100.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
+      }
+    ],
+    "is_archived": false,
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Yazılışın vəziyyətini dəyiş
+
+**Endpoint** · `PATCH /api/v1/accounting-entries/{entry}/state`
+
+`posted` balanslı yazılışı təsdiqləyir; `cancelled` təsdiqlənmiş yazılışı əks yazılışla ləğv edir; `draft` qaralamaya qaytarır. `/api/v1/manual-accounting-entries/{entry}/state` eyni işi görür.
+
+**İcazə** · `posted` üçün `accounting_entries.confirm`; `cancelled` / `draft` üçün `accounting_entries.cancel`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "entry": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
@@ -621,37 +642,90 @@ Resursun lifecycle vəziyyətini backend keçid qaydalarına uyğun dəyişir.
   "status": "success",
   "message": "Status yeniləndi.",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard",
-    "source_id": "33333333-3333-4333-8333-333333333333"
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "JE-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "partner_id": null,
+    "date": "2026-12-21T00:00:00+04:00",
+    "invoice_date": null,
+    "due_date": null,
+    "ref": "ADJ-12",
+    "move_type": "entry",
+    "state": "posted",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "amount_total": "100.0000",
+    "amount_untaxed": "0.0000",
+    "amount_tax": "0.0000",
+    "reversed_entry_id": null,
+    "reversal_entry_id": null,
+    "source_type": null,
+    "source_id": null,
+    "origin_type": null,
+    "origin_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
+    "items": [
+      {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
+        "account_id": "22222222-2222-4222-8222-222222222222",
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "100.0000",
+        "credit": "0.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
+      },
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "entry_id": "11111111-1111-4111-8111-111111111111",
+        "account_id": "33333333-3333-4333-8333-333333333333",
+        "partner_id": null,
+        "product_id": null,
+        "name": "Düzəliş",
+        "debit": "0.0000",
+        "credit": "100.0000",
+        "currency_id": "44444444-4444-4444-8444-444444444444",
+        "amount_currency": null,
+        "due_date": null,
+        "amount_residual": "0.0000",
+        "matching_status": "none",
+        "is_reconciled": false,
+        "account_name": "Hesab",
+        "counterpart_account_name": "Hesab"
+      }
+    ],
+    "is_archived": false,
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — keçid bu vəziyyətdən mümkün deyil.
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+### Yazılışı sil
 
-### Jurnal yazılışları qeydini sil
+**Endpoint** · `DELETE /api/v1/accounting-entries/{accounting_entry}`
 
-**Endpoint** · `DELETE /api/v1/manual-accounting-entries/{manual_accounting_entry}`
-
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Manual yazılışı silir. `/api/v1/manual-accounting-entries/{manual_accounting_entry}` eyni işi görür.
 
 **İcazə** · `accounting_entries.delete`
 
@@ -660,10 +734,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "manual_accounting_entry": "22222222-2222-4222-8222-222222222222"
+    "accounting_entry": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -675,76 +750,18 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "status": "success",
-  "message": "Qeyd uğurla silindi.",
+  "message": "Mühasibat yazılışı silindi.",
   "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+### Yazılışı arxivlə və ya arxivdən çıxar
 
-### Jurnal yazılışları qeydini oxu
+**Endpoint** · `PATCH /api/v1/accounting-entries/{record}/archive`
 
-**Endpoint** · `GET /api/v1/manual-accounting-entries/{manual_accounting_entry}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `accounting_entries.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "manual_accounting_entry": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla gətirildi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard",
-    "source_id": "33333333-3333-4333-8333-333333333333"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Jurnal yazılışları qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/manual-accounting-entries/{manual_accounting_entry}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+`archived: true` qeydi arxivə göndərir, `false` geri qaytarır. Arxivdəki qeydlər siyahıda yalnız `archive_view=archived` və ya `all` ilə görünür.
 
 **İcazə** · `accounting_entries.update`
 
@@ -753,26 +770,15 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "manual_accounting_entry": "22222222-2222-4222-8222-222222222222"
+    "record": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "date": "2026-09-22",
-    "ref": "REF-0001",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "items": [
-      {
-        "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
-      }
-    ]
+    "archived": true
   }
 }
 ```
@@ -782,39 +788,10 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "status": "success",
-  "message": "Əməliyyat yazılışı yeniləndi.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "items": [
-      {
-        "account_id": "33333333-3333-4333-8333-333333333333",
-        "partner_id": "33333333-3333-4333-8333-333333333333",
-        "name": "Nümunə qeyd",
-        "debit": 1,
-        "credit": 1
-      }
-    ],
-    "invoice_date": "2026-09-22",
-    "due_date": "2026-09-22",
-    "ref": "REF-0001",
-    "move_type": "standard",
-    "amount_untaxed": 1,
-    "amount_tax": 1,
-    "reversed_entry_id": "33333333-3333-4333-8333-333333333333",
-    "reversal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "source_type": "standard"
-  }
+  "message": null,
+  "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 

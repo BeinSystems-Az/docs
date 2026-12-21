@@ -11,10 +11,10 @@ Bu modulun API resursları aşağıdadır. Endpoint kontraktı üçün resurs s�
 
 | Resurs | Nə üçün istifadə olunur |
 | --- | --- |
-| [POS kassa hərəkətləri](./resources/pos-cash-movement) | POS kassa hərəkətləri məlumat və əməliyyatlarını idarə edir. |
-| [POS kassa səbəbləri](./resources/pos-cash-reason) | POS kassa səbəbləri məlumat və əməliyyatlarını idarə edir. |
-| [POS növbələri](./resources/pos-shift) | POS növbələri məlumat və əməliyyatlarını idarə edir. |
-| [POS ödəniş tipləri](./resources/pos-payment-type) | POS ödəniş tipləri məlumat və əməliyyatlarını idarə edir. |
-| [POS registrləri](./resources/pos-register) | Fiziki və ya virtual satış nöqtəsini anbar, nağd wallet və qəbul etdiyi ödəniş tipləri ilə bağlayır. |
-| [POS satış qaytarışları](./resources/pos-sale-return) | POS satış qaytarışları məlumat və əməliyyatlarını idarə edir. |
-| [POS satışları](./resources/pos-sale) | POS satışları məlumat və əməliyyatlarını idarə edir. |
+| [POS kassa hərəkətləri](./resources/pos-cash-movement) | Növbə ərzində kassaya pul mədaxili və kassadan məxaric (yalnız oxu). |
+| [POS kassa səbəbləri](./resources/pos-cash-reason) | Kassa mədaxil/məxaricində seçilən səbəblər və onların qarşı uçot hesabı. |
+| [POS növbələri](./resources/pos-shift) | Kassa növbələri, nağd uzlaşdırması və Z-hesabatı (yalnız oxu). |
+| [POS ödəniş tipləri](./resources/pos-payment-type) | POS-da qəbul olunan ödəniş üsulları və bağlı olduqları maliyyə hesabı. |
+| [POS kassaları](./resources/pos-register) | Kassanı anbar, nağd hesab, ödəniş tipləri və kassa hesabları ilə bağlayır. |
+| [POS satış qaytarışları](./resources/pos-sale-return) | POS-da satış çekinə qarşı qaytarışlar (yalnız oxu). |
+| [POS satışları](./resources/pos-sale) | POS satış çekləri, sətirləri və ödənişləri (yalnız oxu). |

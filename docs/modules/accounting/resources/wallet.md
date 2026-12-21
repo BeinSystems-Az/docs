@@ -5,31 +5,42 @@ title: Pul hesabları
 
 # Pul hesabları
 
-Pul hesabları resursu mühasibatlıq və maliyyə modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Kassa və bank hesablarını, onların valyutasını, uçot hesabını və cari qalığını idarə edir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `wallets`
+Integration token · `wallets`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `currency_id` | UUID | Sənədin məbləğlərinin hesablandığı valyutanı seçir. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `type` | enum/string | Əməliyyat və ya resurs variantını müəyyən edən tip dəyəridir. |
-| `account_id` | UUID | Qeydi əlaqəli “account” resursuna bağlayır. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
+| `id` | UUID | Pul hesabının ID-si. |
+| `name` | string, tələb olunur | Pul hesabının adı; unikal olmalıdır (maks. 255). |
+| `type` | `cash` \| `bank`, tələb olunur | Nağd kassa və ya bank hesabı. |
+| `currency_id` | UUID, tələb olunur | Pul hesabının valyutası. |
+| `account_id` | UUID/null | Bağlı uçot hesabı. Boş göndərilsə sistem bu pul hesabı üçün ayrıca hesab açır; seçilən hesab başqa pul hesabına bağlı olmamalıdır. |
+| `active` | boolean/null | Yeni əməliyyatlarda seçilə bilməsi. |
+| `balance` | decimal string, yalnız oxunur | Təsdiqlənmiş əməliyyatlar üzrə cari qalıq (pul hesabının valyutasında). |
+| `type_name`, `display_name` | string, yalnız oxunur | Göstərmə üçün tip adı və “ad · tip · qalıq valyuta” mətni. |
+| `currency_name`, `account_name` | string, yalnız oxunur | Bağlı qeydlərin adları. Detal cavabında `currency_code`, `currency_symbol`, `currency_decimal_places` və iç-içə `currency`, `account` obyektləri də qaytarılır. |
+| `archived_at` | datetime/null | Arxivə göndərilmə vaxtı. |
+
+## Siyahı parametrləri
+
+- `q` — ad və tip üzrə axtarış.
+- `filter[currency_id]`, `filter[type]`, `filter[account_id]`, `filter[active]`, `filter[created_at]` — filtr. Formalar: `filter[f]=v`, `filter[f][value]=v&filter[f][operator]=gte`, `filter[f][from]=…&filter[f][to]=…`.
+- `sort` — eyni sahələr üzrə, məs. `sort=-created_at`. Default: ən yenisi əvvəl.
+- `archive_view` — `current` (default), `archived`, `all`.
+- `page`, `per_page` — səhifələmə.
 
 ## Endpointlər
 
-### Pul hesabları siyahısını al
+### Pul hesablarını siyahıla
 
 **Endpoint** · `GET /api/v1/wallets`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Pul hesablarını cari qalıqla birlikdə qaytarır.
 
 **İcazə** · `wallets.read`
 
@@ -38,10 +49,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[type]": "cash",
+    "per_page": 20
+  },
   "body": {}
 }
 ```
@@ -54,16 +68,25 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": "Qeydlər uğurla siyahılandı.",
   "data": [
     {
-      "name": "Nümunə qeyd",
-      "currency_id": "33333333-3333-4333-8333-333333333333",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "Əsas kassa",
       "type": "cash",
+      "currency_id": "22222222-2222-4222-8222-222222222222",
       "account_id": "33333333-3333-4333-8333-333333333333",
-      "active": true
+      "active": true,
+      "archived_at": null,
+      "created_at": "2026-12-21T00:00:00+04:00",
+      "updated_at": "2026-12-21T00:00:00+04:00",
+      "balance": "1250.0000",
+      "type_name": "Nağd",
+      "display_name": "Əsas kassa · Nağd · 1 250.00 AZN",
+      "currency_name": "Azərbaycan manatı",
+      "account_name": "Əsas kassa"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/...?page=1",
+    "last": "https://erp.example.test/api/v1/...?page=1",
     "prev": null,
     "next": null
   },
@@ -71,6 +94,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/...",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -78,15 +102,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Pul hesabları qeydi yarat
+### Pul hesabı yarat
 
 **Endpoint** · `POST /api/v1/wallets`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni kassa və ya bank hesabı yaradır.
 
 **İcazə** · `wallets.create`
 
@@ -95,15 +117,16 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "name": "Nümunə qeyd",
+    "name": "Əsas kassa",
     "type": "cash",
-    "account_id": "33333333-3333-4333-8333-333333333333",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "account_id": null,
     "active": true
   }
 }
@@ -116,24 +139,147 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Qeyd uğurla yaradıldı.",
   "data": {
-    "name": "Nümunə qeyd",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Əsas kassa",
     "type": "cash",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
     "account_id": "33333333-3333-4333-8333-333333333333",
+    "active": true,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "balance": "1250.0000",
+    "type_name": "Nağd",
+    "display_name": "Əsas kassa · Nağd · 1 250.00 AZN",
+    "currency_name": "Azərbaycan manatı",
+    "account_name": "Əsas kassa",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Pul hesabını oxu
+
+**Endpoint** · `GET /api/v1/wallets/{wallet}`
+
+Bir pul hesabını qaytarır.
+
+**İcazə** · `wallets.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "wallet": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla gətirildi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Əsas kassa",
+    "type": "cash",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "account_id": "33333333-3333-4333-8333-333333333333",
+    "active": true,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "balance": "1250.0000",
+    "type_name": "Nağd",
+    "display_name": "Əsas kassa · Nağd · 1 250.00 AZN",
+    "currency_name": "Azərbaycan manatı",
+    "account_name": "Əsas kassa",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
+
+### Pul hesabını yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/wallets/{wallet}`
+
+Pul hesabını yeniləyir. `name`, `type` və `currency_id` hər sorğuda göndərilməlidir.
+
+**İcazə** · `wallets.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "wallet": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "name": "Əsas kassa",
+    "type": "cash",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "account_id": null,
     "active": true
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Response JSON · `200`**
 
-**Biznes təsiri** · Pul hesabları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+```json
+{
+  "status": "success",
+  "message": "Qeyd uğurla yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Əsas kassa",
+    "type": "cash",
+    "currency_id": "22222222-2222-4222-8222-222222222222",
+    "account_id": "33333333-3333-4333-8333-333333333333",
+    "active": true,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "balance": "1250.0000",
+    "type_name": "Nağd",
+    "display_name": "Əsas kassa · Nağd · 1 250.00 AZN",
+    "currency_name": "Azərbaycan manatı",
+    "account_name": "Əsas kassa",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2
+  }
+}
+```
 
-### Pul hesabları qeydini sil
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Pul hesabını sil
 
 **Endpoint** · `DELETE /api/v1/wallets/{wallet}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Pul hesabını silir.
 
 **İcazə** · `wallets.delete`
 
@@ -142,10 +288,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "wallet": "22222222-2222-4222-8222-222222222222"
+    "wallet": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -162,58 +309,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Pul hesabları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Pul hesabını arxivlə və ya arxivdən çıxar
 
-### Pul hesabları qeydini oxu
+**Endpoint** · `PATCH /api/v1/wallets/{record}/archive`
 
-**Endpoint** · `GET /api/v1/wallets/{wallet}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `wallets.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "wallet": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Qeyd uğurla gətirildi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "type": "cash",
-    "account_id": "33333333-3333-4333-8333-333333333333",
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Pul hesabları qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/wallets/{wallet}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+`archived: true` qeydi arxivə göndərir, `false` geri qaytarır. Arxivdəki qeydlər siyahıda yalnız `archive_view=archived` və ya `all` ilə görünür.
 
 **İcazə** · `wallets.update`
 
@@ -222,18 +324,15 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "wallet": "22222222-2222-4222-8222-222222222222"
+    "record": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "name": "Nümunə qeyd",
-    "type": "cash",
-    "account_id": "33333333-3333-4333-8333-333333333333",
-    "active": true
+    "archived": true
   }
 }
 ```
@@ -243,18 +342,10 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "status": "success",
-  "message": "Qeyd uğurla yeniləndi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "type": "cash",
-    "account_id": "33333333-3333-4333-8333-333333333333",
-    "active": true
-  }
+  "message": null,
+  "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Pul hesabları konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 

@@ -5,38 +5,36 @@ title: Filiallar
 
 # Filiallar
 
-Filiallar resursu istifadəçi və giriş modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Şirkətin filiallarını idarə edir. Filial ID-si (`branch_id`) digər sorğularda filial seçmək üçün istifadə olunur.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · `branches`, `me`
+Integration token · `branches`, `me`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `address` | string/null | Resursun “address” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `phone` | string/null | Resursun “phone” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `manager_user_id` | UUID | Qeydi əlaqəli “manager user” resursuna bağlayır. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
-| `is_default` | boolean | Resursun “is default” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `manager_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `branches` | string/null | Resursun “branches” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `default_branch_id` | UUID | Qeydi əlaqəli “default branch” resursuna bağlayır. |
-| `can_view_all` | string/null | Resursun “can view all” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
+| `id` | UUID | Filialın identifikatorudur. |
+| `name` | string | Filialın adıdır. Yaradarkən məcburidir, maks. 255 simvol. |
+| `code` | string | Filialın unikal kodudur. Yaradarkən məcburidir, maks. 50 simvol. |
+| `address` | string/null | Ünvan, maks. 500 simvol. |
+| `phone` | string/null | Telefon, maks. 50 simvol. |
+| `manager_user_id` | UUID/null | Filial rəhbəri olan istifadəçi. |
+| `manager_user_name` | string/null | Rəhbərin adı və soyadı (yalnız response). |
+| `active` | boolean | Filialın aktiv olub-olmadığı. |
+| `is_default` | boolean | Əsas filial. Eyni anda yalnız bir filial əsas ola bilər. |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtı (yalnız response). |
+
+Tenantda əlavə sahələr (custom fields) qurulubsa, onlar da eyni səviyyədə göndərilir və qaytarılır.
 
 ## Endpointlər
 
-### Filiallar siyahısını al
+### Filialların siyahısı
 
 **Endpoint** · `GET /api/v1/branches`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bütün filialları qaytarır: əvvəl əsas filial, sonra ada görə. Səhifələnmir. `filter[active]=true` ilə yalnız aktivləri almaq olar.
 
 **İcazə** · `branches.read`
 
@@ -45,10 +43,12 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "filter[active]": "true"
+  },
   "body": {}
 }
 ```
@@ -62,48 +62,49 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "data": [
     {
       "id": "22222222-2222-4222-8222-222222222222",
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "address": "Bakı şəhəri, Nümunə küçəsi 1",
+      "created_at": "2026-01-15T09:00:00+04:00",
+      "updated_at": "2026-01-15T09:00:00+04:00",
+      "name": "Mərkəz filialı",
+      "code": "MRK",
+      "address": "Bakı, Nümunə küçəsi 1",
       "phone": "+994501234567",
       "manager_user_id": "33333333-3333-4333-8333-333333333333",
+      "manager_user_name": "Nümunə İstifadəçi",
       "active": true,
-      "is_default": true,
-      "manager_name": "Nümunə dəyər"
+      "is_default": true
     }
   ]
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Filiallar qeydi yarat
+### Filial yarat
 
 **Endpoint** · `POST /api/v1/branches`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni filial yaradır.
 
-**İcazə** · `branches.all` global permission
+**İcazə** · `branches.create`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "address": "Bakı şəhəri, Nümunə küçəsi 1",
+    "name": "Mərkəz filialı",
+    "code": "MRK",
+    "address": "Bakı, Nümunə küçəsi 1",
     "phone": "+994501234567",
     "manager_user_id": "33333333-3333-4333-8333-333333333333",
     "active": true,
-    "is_default": true
+    "is_default": false
   }
 }
 ```
@@ -116,36 +117,135 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "message": null,
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "address": "Bakı şəhəri, Nümunə küçəsi 1",
+    "created_at": "2026-01-15T09:00:00+04:00",
+    "updated_at": "2026-01-15T09:00:00+04:00",
+    "name": "Mərkəz filialı",
+    "code": "MRK",
+    "address": "Bakı, Nümunə küçəsi 1",
     "phone": "+994501234567",
     "manager_user_id": "33333333-3333-4333-8333-333333333333",
+    "manager_user_name": "Nümunə İstifadəçi",
     "active": true,
-    "is_default": true,
-    "manager_name": "Nümunə dəyər"
+    "is_default": true
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir (məs. `code` artıq istifadə olunur).
 
-**Biznes təsiri** · Filiallar konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Filialı oxu
 
-### Filiallar qeydini sil
+**Endpoint** · `GET /api/v1/branches/{branch}`
 
-**Endpoint** · `DELETE /api/v1/branches/{branch}`
+Bir filialı qaytarır.
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
-
-**İcazə** · `branches.all` global permission
+**İcazə** · `branches.read`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "branch": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-01-15T09:00:00+04:00",
+    "updated_at": "2026-01-15T09:00:00+04:00",
+    "name": "Mərkəz filialı",
+    "code": "MRK",
+    "address": "Bakı, Nümunə küçəsi 1",
+    "phone": "+994501234567",
+    "manager_user_id": "33333333-3333-4333-8333-333333333333",
+    "manager_user_name": "Nümunə İstifadəçi",
+    "active": true,
+    "is_default": true
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır.
+
+### Filialı yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/branches/{branch}`
+
+Yalnız göndərilən sahələri yeniləyir; bütün sahələr opsionaldır.
+
+**İcazə** · `branches.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "branch": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "phone": "+994507654321",
+    "active": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "created_at": "2026-01-15T09:00:00+04:00",
+    "updated_at": "2026-01-15T09:00:00+04:00",
+    "name": "Mərkəz filialı",
+    "code": "MRK",
+    "address": "Bakı, Nümunə küçəsi 1",
+    "phone": "+994507654321",
+    "manager_user_id": "33333333-3333-4333-8333-333333333333",
+    "manager_user_name": "Nümunə İstifadəçi",
+    "active": true,
+    "is_default": true
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Filialı sil
+
+**Endpoint** · `DELETE /api/v1/branches/{branch}`
+
+Filialı deaktiv edib arxivə çıxarır. Əsas filial və ya istifadəçilərin standart filialı olan filial silinmir.
+
+**İcazə** · `branches.delete`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "branch": "22222222-2222-4222-8222-222222222222"
@@ -165,117 +265,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — `BRANCH_DEFAULT_IN_USE`: əvvəlcə başqa filialı əsas təyin edin.
 
-**Biznes təsiri** · Filiallar konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Filiallar qeydini oxu
-
-**Endpoint** · `GET /api/v1/branches/{branch}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `branches.all` global permission
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "branch": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "address": "Bakı şəhəri, Nümunə küçəsi 1",
-    "phone": "+994501234567",
-    "manager_user_id": "33333333-3333-4333-8333-333333333333",
-    "active": true,
-    "is_default": true,
-    "manager_name": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Filiallar qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/branches/{branch}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `branches.all` global permission
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "branch": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "address": "Bakı şəhəri, Nümunə küçəsi 1",
-    "phone": "+994501234567",
-    "manager_user_id": "33333333-3333-4333-8333-333333333333",
-    "active": true,
-    "is_default": true
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "address": "Bakı şəhəri, Nümunə küçəsi 1",
-    "phone": "+994501234567",
-    "manager_user_id": "33333333-3333-4333-8333-333333333333",
-    "active": true,
-    "is_default": true,
-    "manager_name": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Filiallar konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Filiallar: mənə aid qeydləri al
+### Mənim filiallarım
 
 **Endpoint** · `GET /api/v1/me/branches`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Tokenin istifadəçisinin işləyə bildiyi filialları və standart filialı qaytarır.
 
 **İcazə** · `me.system`
 
@@ -284,7 +280,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {},
@@ -299,23 +295,24 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "address": "Bakı şəhəri, Nümunə küçəsi 1",
-    "phone": "+994501234567",
-    "manager_user_id": "33333333-3333-4333-8333-333333333333",
-    "active": true,
-    "is_default": true,
-    "manager_name": "Nümunə dəyər",
-    "branches": "Nümunə dəyər",
-    "default_branch_id": "33333333-3333-4333-8333-333333333333",
-    "can_view_all": "Nümunə dəyər"
+    "branches": [
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "created_at": "2026-01-15T09:00:00+04:00",
+        "updated_at": "2026-01-15T09:00:00+04:00",
+        "name": "Mərkəz filialı",
+        "code": "MRK",
+        "address": "Bakı, Nümunə küçəsi 1",
+        "phone": "+994501234567",
+        "manager_user_id": "33333333-3333-4333-8333-333333333333",
+        "manager_user_name": "Nümunə İstifadəçi",
+        "active": true,
+        "is_default": true
+      }
+    ],
+    "default_branch_id": "22222222-2222-4222-8222-222222222222"
   }
 }
 ```
 
 **Xətalar** · `401` — token etibarsızdır və ya yoxdur.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-

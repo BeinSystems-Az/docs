@@ -5,45 +5,49 @@ title: Qiymət tipləri
 
 # Qiymət tipləri
 
-Qiymət tipləri resursu məhsul və kataloq modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Məhsula əsas satış qiymətindən əlavə qiymətlər (topdan, diler və s.) vermək üçün istifadə olunan qiymət tipləri.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · `price_types`
+Integration token · `price_types.read/create/update/delete`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `is_system` | boolean | Resursun “is system” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `system_key` | string/null | Resursun “system key” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `created_at` | datetime/null | Qeydin yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Qeydin son dəyişdirilmə vaxtıdır. |
-| `deleted_at` | datetime/null | Soft-delete və ya arxivlənmə vaxtıdır. |
+| `id` | UUID | Qiymət tipinin identifikatorudur; məhsulun `prices[].price_type_id` sahəsində istifadə olunur. |
+| `name` | string | Qiymət tipinin adıdır (məs. “Topdan”, “Pərakəndə”). **Request-də məcburidir**, maksimum 100 simvol. |
+| `is_system` | boolean | Sistem qiymət tipidir; belə tip dəyişdirilə və silinə bilməz. |
+| `system_key` | string/null | Sistem qiymət tipinin sabit açarıdır; istifadəçi tipləri üçün `null`. |
+| `created_at` | datetime/null | Yaradılma vaxtıdır. |
+| `updated_at` | datetime/null | Son dəyişiklik vaxtıdır. |
+| `deleted_at` | datetime/null | Detail response-da silinmə vaxtıdır; aktiv tip üçün `null`. |
 
 ## Endpointlər
 
-### Qiymət tipləri siyahısını al
+### Siyahıla
 
 **Endpoint** · `GET /api/v1/price-types`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Qiymət tiplərini səhifə-səhifə qaytarır.
 
 **İcazə** · `price_types.read`
+
+Query: `query` — ad üzrə axtarış; `page`, `per_page` (default 15, maksimum 100); `filter[<field>]` — `name`, `is_system`, `created_at`; `sort` — eyni field-lər, azalan sıra üçün `-` prefiksi (məs. `sort=-created_at`); `archive_view` — `current` (default), `archived`, `all`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "query": "topdan",
+    "page": 1,
+    "per_page": 15
+  },
   "body": {}
 }
 ```
@@ -53,18 +57,19 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "inventory::messages.price_types_listed",
   "data": [
     {
       "id": "22222222-2222-4222-8222-222222222222",
-      "name": "Nümunə qeyd",
-      "is_system": true,
-      "system_key": "Nümunə dəyər"
+      "name": "Topdan",
+      "system_key": null,
+      "created_at": "2026-01-15T09:30:00+00:00",
+      "updated_at": "2026-01-15T09:30:00+00:00"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://<api-host>/api/v1/price-types?page=1",
+    "last": "https://<api-host>/api/v1/price-types?page=1",
     "prev": null,
     "next": null
   },
@@ -72,22 +77,21 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
-    "per_page": 20,
+    "path": "https://<api-host>/api/v1/price-types",
+    "per_page": 15,
     "to": 1,
     "total": 1
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Qiymət tipləri qeydi yarat
+### Yarat
 
 **Endpoint** · `POST /api/v1/price-types`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni qiymət tipi yaradır.
 
 **İcazə** · `price_types.create`
 
@@ -96,12 +100,13 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd"
+    "name": "Topdan"
   }
 }
 ```
@@ -111,25 +116,115 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "inventory::messages.price_type_created",
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "is_system": true,
-    "system_key": "Nümunə dəyər"
+    "name": "Topdan",
+    "is_system": false,
+    "system_key": null,
+    "created_at": "2026-01-15T09:30:00+00:00",
+    "updated_at": "2026-01-15T09:30:00+00:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Qiymət tipləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Oxu
 
-### Qiymət tipləri qeydini sil
+**Endpoint** · `GET /api/v1/price-types/{price_type}`
+
+Bir qiymət tipinin məlumatını qaytarır.
+
+**İcazə** · `price_types.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "price_type": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "inventory::messages.price_type_shown",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Topdan",
+    "is_system": false,
+    "system_key": null,
+    "created_at": "2026-01-15T09:30:00+00:00",
+    "updated_at": "2026-01-15T09:30:00+00:00",
+    "deleted_at": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır.
+
+### Yenilə
+
+**Endpoint** · `PUT /api/v1/price-types/{price_type}`
+
+Qiymət tipinin adını dəyişir. `PATCH` da eyni qaydada işləyir. Sistem tipləri dəyişdirilmir.
+
+**İcazə** · `price_types.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "price_type": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "name": "Topdan satış"
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "inventory::messages.price_type_updated",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Topdan satış",
+    "is_system": false,
+    "system_key": null,
+    "created_at": "2026-01-15T09:30:00+00:00",
+    "updated_at": "2026-01-15T09:30:00+00:00",
+    "deleted_at": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir və ya sistem qiymət tipidir (`SYSTEM_PRICE_TYPE_IMMUTABLE`).
+
+### Sil
 
 **Endpoint** · `DELETE /api/v1/price-types/{price_type}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Qiymət tipini silir. Sistem tipləri silinmir.
 
 **İcazə** · `price_types.delete`
 
@@ -138,13 +233,52 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "price_type": "22222222-2222-4222-8222-222222222222"
   },
   "query": {},
   "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "inventory::messages.price_type_archived",
+  "data": null
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir və ya sistem qiymət tipidir (`SYSTEM_PRICE_TYPE_IMMUTABLE`).
+
+### Arxivlə / arxivdən çıxar
+
+**Endpoint** · `PATCH /api/v1/price-types/{record}/archive`
+
+Qiymət tipi qeydini arxivə köçürür (`archived: true`) və ya arxivdən qaytarır (`archived: false`). Arxivlənmiş qeydlər siyahıda default görünmür; onları `archive_view=archived` və ya `archive_view=all` ilə oxuyun.
+
+**İcazə** · `price_types.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "record": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "archived": true
+  }
 }
 ```
 
@@ -158,93 +292,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Qiymət tipləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Qiymət tipləri qeydini oxu
-
-**Endpoint** · `GET /api/v1/price-types/{price_type}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `price_types.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "price_type": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "is_system": true,
-    "system_key": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Qiymət tipləri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/price-types/{price_type}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `price_types.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "price_type": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "name": "Nümunə qeyd",
-    "is_system": true,
-    "system_key": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Qiymət tipləri konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401` — token etibarsızdır; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — `archived` göndərilməyib.

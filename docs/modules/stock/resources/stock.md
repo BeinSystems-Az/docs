@@ -5,38 +5,36 @@ title: Anbarlar
 
 # Anbarlar
 
-Anbarlar resursu anbar və stok modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Anbarlar stokun saxlandığı yerlərdir. Anbarın içindəki zona və rəflər ayrıca resurs deyil: onlar `parent_id` ilə üst anbara bağlanan alt anbarlar kimi yaradılır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `stocks`
+Integration token · `stocks.read/create/update/delete`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `default_source_location_id` | UUID | Qeydi əlaqəli “default source location” resursuna bağlayır. |
-| `default_destination_location_id` | UUID | Qeydi əlaqəli “default destination location” resursuna bağlayır. |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
-| `branch_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `default_source_location_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `default_destination_location_name` | string/null | Əlaqəli qeydin response-da göstərilən oxunaqlı adıdır. |
-| `created_at` | datetime/null | Qeydin yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Qeydin son dəyişdirilmə vaxtıdır. |
-| `deleted_at` | datetime/null | Soft-delete və ya arxivlənmə vaxtıdır. |
+| `id` | UUID | Anbarın identifikatorudur. Anbar sənədlərində `stock_id` kimi istifadə olunur. |
+| `name` | string | Anbarın adı. Məcburidir, maksimum 100 simvol. |
+| `code` | string/null | Qısa kod, maksimum 50 simvol. |
+| `parent_id` | UUID/null | Üst anbar. Zona və rəflər üçün istifadə olunur; dövr yaradıla bilməz. |
+| `parent` | object/null | Üst anbar `{id, name}`. Yalnız oxunur. |
+| `active` | boolean | Anbarın yeni əməliyyatlarda seçilə bilməsi. |
+| `consignment_partner_id` | UUID/null | Konsiqnasiya anbarının tərəfdaşı. Yalnız yaradarkən verilir; belə anbarın üst və alt anbarı olmur. |
+| `owner_id` | UUID/null | Cavabdeh aktiv əməkdaş. |
+| `department_id` | UUID/null | Aid olduğu şöbə. |
+| `branch_id`, `branch_name` | UUID/string | Anbarın filialı. Yaradarkən tokenin filial kontekstindən götürülür; göndərilən dəyər nəzərə alınmır. |
+| `allowed_branch_ids` | array | Anbara bağlı filiallar. Yalnız oxunur. |
+| `created_at`, `updated_at`, `deleted_at` | datetime/null | Yaradılma, dəyişmə və arxivlənmə vaxtı. |
 
 ## Endpointlər
 
-### Anbarlar siyahısını al
+### Siyahını al
 
 **Endpoint** · `GET /api/v1/stocks`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Anbarları səhifələnmiş qaytarır. `query` ada görə axtarır, `consignment_only=1` yalnız konsiqnasiya anbarlarını qaytarır, `filter[parent_id]` kimi sütun filtrləri də işləyir.
 
 **İcazə** · `stocks.read`
 
@@ -45,10 +43,14 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "query": "Əsas",
+    "page": 1,
+    "per_page": 20
+  },
   "body": {}
 }
 ```
@@ -58,23 +60,27 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "stock::messages.stocks_listed",
   "data": [
     {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "branch_id": "44444444-4444-4444-8444-444444444444",
-      "default_source_location_id": "33333333-3333-4333-8333-333333333333",
-      "default_destination_location_id": "33333333-3333-4333-8333-333333333333",
-      "branch_name": "Nümunə dəyər",
-      "default_source_location_name": "Nümunə dəyər",
-      "default_destination_location_name": "Nümunə dəyər"
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Əsas anbar",
+      "branch_id": "11111111-1111-4111-8111-111111111111",
+      "branch_name": "Mərkəz",
+      "code": "WH1",
+      "parent_id": null,
+      "consignment_partner_id": null,
+      "owner_id": null,
+      "department_id": null,
+      "active": true,
+      "created_at": "2026-12-21T10:00:00+04:00",
+      "updated_at": "2026-12-21T10:00:00+04:00",
+      "deleted_at": null
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/stocks?page=1",
+    "last": "https://erp.example.test/api/v1/stocks?page=1",
     "prev": null,
     "next": null
   },
@@ -82,6 +88,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/stocks",
     "per_page": 20,
     "to": 1,
     "total": 1
@@ -89,15 +96,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Anbarlar qeydi yarat
+### Anbar yarat
 
 **Endpoint** · `POST /api/v1/stocks`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni anbar və ya alt anbar (zona, rəf) yaradır.
 
 **İcazə** · `stocks.create`
 
@@ -106,15 +111,16 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "default_source_location_id": "33333333-3333-4333-8333-333333333333",
-    "default_destination_location_id": "33333333-3333-4333-8333-333333333333"
+    "name": "Rəf A",
+    "code": "WH1-A",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "active": true
   }
 }
 ```
@@ -124,67 +130,39 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "stock::messages.stock_created",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "default_source_location_id": "33333333-3333-4333-8333-333333333333",
-    "default_destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "branch_name": "Nümunə dəyər",
-    "default_source_location_name": "Nümunə dəyər",
-    "default_destination_location_name": "Nümunə dəyər"
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Rəf A",
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "allowed_branch_ids": [
+      "11111111-1111-4111-8111-111111111111"
+    ],
+    "branch_name": "Mərkəz",
+    "code": "WH1-A",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "consignment_partner_id": null,
+    "owner_id": null,
+    "department_id": null,
+    "parent": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Əsas anbar"
+    },
+    "active": true,
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — məlumat yoxlamadan keçmir (məs. `STOCK_PARENT_INVALID`, `STOCK_PARENT_CYCLE`).
 
-**Biznes təsiri** · Anbarlar konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Anbarlar qeydini sil
-
-**Endpoint** · `DELETE /api/v1/stocks/{stock}`
-
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
-
-**İcazə** · `stocks.delete`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "stock": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": null
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Anbarlar konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Anbarlar qeydini oxu
+### Anbarı oxu
 
 **Endpoint** · `GET /api/v1/stocks/{stock}`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bir anbarı qaytarır.
 
 **İcazə** · `stocks.read`
 
@@ -193,10 +171,10 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "stock": "22222222-2222-4222-8222-222222222222"
+    "stock": "44444444-4444-4444-8444-444444444444"
   },
   "query": {},
   "body": {}
@@ -208,30 +186,39 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "stock::messages.stock_shown",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "default_source_location_id": "33333333-3333-4333-8333-333333333333",
-    "default_destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "branch_name": "Nümunə dəyər",
-    "default_source_location_name": "Nümunə dəyər",
-    "default_destination_location_name": "Nümunə dəyər"
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Rəf A",
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "allowed_branch_ids": [
+      "11111111-1111-4111-8111-111111111111"
+    ],
+    "branch_name": "Mərkəz",
+    "code": "WH1-A",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "consignment_partner_id": null,
+    "owner_id": null,
+    "department_id": null,
+    "parent": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Əsas anbar"
+    },
+    "active": true,
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
+### Anbarı yenilə
 
-### Anbarlar qeydini yenilə
+**Endpoint** · `PUT|PATCH /api/v1/stocks/{stock}`
 
-**Endpoint** · `PATCH|PUT /api/v1/stocks/{stock}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+Anbarın məlumatlarını yeniləyir. `name` hər sorğuda məcburidir.
 
 **İcazə** · `stocks.update`
 
@@ -240,17 +227,16 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "stock": "22222222-2222-4222-8222-222222222222"
+    "stock": "44444444-4444-4444-8444-444444444444"
   },
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "default_source_location_id": "33333333-3333-4333-8333-333333333333",
-    "default_destination_location_id": "33333333-3333-4333-8333-333333333333"
+    "name": "Rəf A1",
+    "active": true
   }
 }
 ```
@@ -260,22 +246,66 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "status": "success",
-  "message": null,
+  "message": "stock::messages.stock_updated",
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222",
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "default_source_location_id": "33333333-3333-4333-8333-333333333333",
-    "default_destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "branch_name": "Nümunə dəyər",
-    "default_source_location_name": "Nümunə dəyər",
-    "default_destination_location_name": "Nümunə dəyər"
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Rəf A1",
+    "branch_id": "11111111-1111-4111-8111-111111111111",
+    "allowed_branch_ids": [
+      "11111111-1111-4111-8111-111111111111"
+    ],
+    "branch_name": "Mərkəz",
+    "code": "WH1-A",
+    "parent_id": "33333333-3333-4333-8333-333333333333",
+    "consignment_partner_id": null,
+    "owner_id": null,
+    "department_id": null,
+    "parent": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Əsas anbar"
+    },
+    "active": true,
+    "created_at": "2026-12-21T10:00:00+04:00",
+    "updated_at": "2026-12-21T10:00:00+04:00",
+    "deleted_at": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `422` — məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Anbarlar konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Anbarı arxivlə
 
+**Endpoint** · `DELETE /api/v1/stocks/{stock}`
+
+Anbarı arxivləyir. Alt anbarı, stok tarixçəsi və ya qalığı olan anbar arxivlənmir.
+
+**İcazə** · `stocks.delete`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "stock": "44444444-4444-4444-8444-444444444444"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "stock::messages.stock_archived",
+  "data": null
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — qeyd tapılmır; `422` — alt anbar (`STOCK_HAS_CHILDREN`) və ya stok hərəkəti (`STOCK_IN_USE`) var.

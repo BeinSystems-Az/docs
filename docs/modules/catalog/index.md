@@ -11,10 +11,10 @@ Bu modulun API resursları aşağıdadır. Endpoint kontraktı üçün resurs s�
 
 | Resurs | Nə üçün istifadə olunur |
 | --- | --- |
-| [Məhsullar](../../api/catalog/products) | Məhsullar üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Məhsul şablonları](../../api/catalog/product-templates) | Məhsul şablonları üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Kateqoriyalar](../../api/catalog/categories) | Kateqoriyalar üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Ölçü vahidləri](../../api/catalog/units) | Ölçü vahidləri üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Qablaşdırmalar](../../api/catalog/product-packagings) | Qablaşdırmalar üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Məhsul atributları](../../api/catalog/product-attributes) | Məhsul atributları üzrə master məlumat və bütün əlaqəli endpoint əməliyyatları. |
-| [Qiymət tipləri](./resources/price-type) | Qiymət tipləri məlumat və əməliyyatlarını idarə edir. |
+| [Məhsullar](../../api/catalog/products) | Məhsul kartı, qiymətlər, barkodlar, qablaşdırmalar, təchizatçılar, qalıq və filial qiymətləri. |
+| [Məhsul şablonları](../../api/catalog/product-templates) | Variantların köhnə şablon endpoint-i (uyğunluq üçün). |
+| [Kateqoriyalar](../../api/catalog/categories) | Məhsul kateqoriyaları və onların iyerarxiyası. |
+| [Ölçü vahidləri](../../api/catalog/units) | Ölçü vahidləri və vahidlər arası çevirmə. |
+| [Qablaşdırmalar](../../api/catalog/product-packagings) | Məhsulun qutu, blok kimi qablaşdırmaları, onların qiyməti və barkodu. |
+| [Məhsul atributları](../../api/catalog/product-attributes) | Variant atributları (rəng, ölçü) və dəyərləri. |
+| [Qiymət tipləri](./resources/price-type) | Topdan, diler kimi əlavə qiymət tipləri. |

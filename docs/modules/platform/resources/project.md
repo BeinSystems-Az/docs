@@ -5,30 +5,33 @@ title: Layihələr
 
 # Layihələr
 
-Layihələr resursu platforma və sistem modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Xərc və gəlirləri bölmək üçün istifadə olunan layihələri idarə edir. Layihə ID-si (`project_id`) sənədlərdə layihəni seçmək üçün göndərilir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · `projects`
+Integration token · `projects`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `description` | string/null | Qeyd haqqında əlavə izahdır. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
+| `id` | UUID | Layihənin identifikatorudur. |
+| `name` | string | Layihənin adıdır. Yaradarkən məcburidir, maks. 255 simvol. |
+| `code` | string | Unikal kod. Yaradarkən məcburidir, maks. 100 simvol. |
+| `description` | string/null | Təsvir, maks. 1000 simvol. |
+| `active` | boolean | Layihənin aktiv olub-olmadığı. |
+| `archived_at` | datetime/null | Arxivə çıxarılma vaxtı; arxivdə deyilsə `null` (yalnız response). |
+| `created_at`, `updated_at` | datetime | Yaradılma və son dəyişmə vaxtı (yalnız response). |
+
+Tenantda əlavə sahələr (custom fields) qurulubsa, onlar da eyni səviyyədə göndərilir və qaytarılır.
 
 ## Endpointlər
 
-### Layihələr siyahısını al
+### Layihələrin siyahısı
 
 **Endpoint** · `GET /api/v1/projects`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Layihələri ada görə səhifələnmiş qaytarır. `q` — kod, ad və təsvirdə axtarış; `filter[code]`, `filter[name]`, `filter[active]`, `filter[created_at]`; `archive_view` — `current` (standart), `archived`, `all`; `per_page`, `page`.
 
 **İcazə** · `projects.read`
 
@@ -37,10 +40,16 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "q": "anbar",
+    "filter[active]": "true",
+    "archive_view": "current",
+    "per_page": 20,
+    "page": 1
+  },
   "body": {}
 }
 ```
@@ -53,15 +62,19 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "description": "Sintetik nümunə məlumatı",
-      "active": true
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Yeni anbar tikintisi",
+      "code": "PRJ-001",
+      "description": "Sintetik nümunə layihə",
+      "active": true,
+      "archived_at": null,
+      "created_at": "2026-01-15T09:00:00.000000Z",
+      "updated_at": "2026-01-15T09:00:00.000000Z"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/projects?page=1",
+    "last": "https://erp.example.test/api/v1/projects?page=1",
     "prev": null,
     "next": null
   },
@@ -76,15 +89,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — filtr düzgün deyil.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Layihələr qeydi yarat
+### Layihə yarat
 
 **Endpoint** · `POST /api/v1/projects`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Yeni layihə yaradır.
 
 **İcazə** · `projects.create`
 
@@ -93,14 +104,15 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "description": "Sintetik nümunə məlumatı",
+    "name": "Yeni anbar tikintisi",
+    "code": "PRJ-001",
+    "description": "Sintetik nümunə layihə",
     "active": true
   }
 }
@@ -113,23 +125,154 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Layihə yaradıldı.",
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "description": "Sintetik nümunə məlumatı",
-    "active": true
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Yeni anbar tikintisi",
+    "code": "PRJ-001",
+    "description": "Sintetik nümunə layihə",
+    "active": true,
+    "archived_at": null,
+    "created_at": "2026-01-15T09:00:00.000000Z",
+    "updated_at": "2026-01-15T09:00:00.000000Z"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir (məs. `code` artıq istifadə olunur).
 
-**Biznes təsiri** · Layihələr konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+### Layihəni oxu
 
-### Layihələr qeydini sil
+**Endpoint** · `GET /api/v1/projects/{project}`
+
+Bir layihəni qaytarır.
+
+**İcazə** · `projects.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "project": "44444444-4444-4444-8444-444444444444"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Yeni anbar tikintisi",
+    "code": "PRJ-001",
+    "description": "Sintetik nümunə layihə",
+    "active": true,
+    "archived_at": null,
+    "created_at": "2026-01-15T09:00:00.000000Z",
+    "updated_at": "2026-01-15T09:00:00.000000Z"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır.
+
+### Layihəni yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/projects/{project}`
+
+Yalnız göndərilən sahələri yeniləyir; bütün sahələr opsionaldır.
+
+**İcazə** · `projects.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "project": "44444444-4444-4444-8444-444444444444"
+  },
+  "query": {},
+  "body": {
+    "description": "Yenilənmiş təsvir"
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Layihə yeniləndi.",
+  "data": {
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Yeni anbar tikintisi",
+    "code": "PRJ-001",
+    "description": "Yenilənmiş təsvir",
+    "active": true,
+    "archived_at": null,
+    "created_at": "2026-01-15T09:00:00.000000Z",
+    "updated_at": "2026-01-15T09:00:00.000000Z"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Layihəni arxivə çıxar və ya qaytar
+
+**Endpoint** · `PATCH /api/v1/projects/{record}/archive`
+
+`archived: true` layihəni arxivə çıxarır, `false` arxivdən qaytarır. Arxivdəki layihə siyahıda standart olaraq görünmür.
+
+**İcazə** · `projects.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "record": "44444444-4444-4444-8444-444444444444"
+  },
+  "query": {},
+  "body": {
+    "archived": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": null
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Layihəni sil
 
 **Endpoint** · `DELETE /api/v1/projects/{project}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Layihəni silir; sonra o, siyahıda və oxumada tapılmır.
 
 **İcazə** · `projects.delete`
 
@@ -138,10 +281,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "project": "22222222-2222-4222-8222-222222222222"
+    "project": "44444444-4444-4444-8444-444444444444"
   },
   "query": {},
   "body": {}
@@ -158,96 +302,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Layihələr konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Layihələr qeydini oxu
-
-**Endpoint** · `GET /api/v1/projects/{project}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `projects.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "project": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "description": "Sintetik nümunə məlumatı",
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Layihələr qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/projects/{project}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `projects.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "project": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd",
-    "code": "DEMO",
-    "description": "Sintetik nümunə məlumatı",
-    "active": true
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Layihə yeniləndi.",
-  "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "description": "Sintetik nümunə məlumatı",
-    "active": true
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Layihələr konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır.

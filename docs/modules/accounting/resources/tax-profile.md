@@ -5,36 +5,36 @@ title: Vergi profili
 
 # Vergi profili
 
-Vergi profili resursu mühasibatlıq və maliyyə modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Vergi profili təşkilatın ödəyici növünü, vergi rejimini və ƏDV qeydiyyatını tarix üzrə saxlayır. Sənədlərdə hansı vergilərin seçilə biləcəyi buna əsaslanır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `tax_profile`
+Integration token · `tax_profile.read/update`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `package_code` | string/null | Əlaqəli qeydin response-da göstərilən kodudur. |
-| `package_version` | number | Resursun “package version” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `taxpayer_kind` | string/null | Resursun “taxpayer kind” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `primary_regime` | string/null | Resursun “primary regime” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `vat_registered` | boolean | Resursun “vat registered” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `effective_from` | datetime/null | Resursun “effective from” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `effective_to` | datetime/null | Resursun “effective to” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `review_state` | string/null | Resursun “review state” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `confirmed_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `settings` | array/object | Resursun “settings” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
+| `id` | UUID | Profil versiyasının ID-si. |
+| `package_code`, `package_version` | string | Lokalizasiya paketi (məs. `az.kos`). |
+| `taxpayer_kind` | string, tələb olunur | Ödəyici növü; icazəli dəyərlər `schema` endpoint-indən (`legal_entity`, `individual_entrepreneur`). |
+| `primary_regime` | string, tələb olunur | Əsas vergi rejimi; ödəyici növünə uyğun olmalıdır (`profit_tax`, `income_tax`, `simplified`, `simplified_public_catering`). |
+| `vat_registered` | boolean, tələb olunur | ƏDV qeydiyyatı. Sadələşdirilmiş rejimlərdə `true` ola bilməz. |
+| `horizontal_monitoring` | boolean | Üfüqi monitorinqdə olma. |
+| `effective_from` | date (`Y-m-d`) | Profilin qüvvəyə mindiyi tarix; göndərilməzsə bu gün. Vergi kilidi tarixindən sonra olmalıdır. |
+| `effective_to` | datetime/null, yalnız oxunur | Növbəti profil versiyası başlayanda server bağlayır. |
+| `status` | enum, yalnız oxunur | `active`, `needs_review`, `superseded`, `closed`. |
+| `review_state` | enum, yalnız oxunur | `confirmed` və ya `pending`. |
+| `confirmed` | boolean, yalnız yazılır | `true` — profil təsdiqlənir (`active`), `false`/yoxdursa `needs_review` qalır. |
+| `confirmed_at` | datetime/null | Təsdiq vaxtı. |
 
 ## Endpointlər
 
-### Vergi profili qeydini oxu
+### Vergi profilini oxu
 
 **Endpoint** · `GET /api/v1/tax-profile`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Verilən tarixdə qüvvədə olan profili qaytarır; profil yoxdursa `data` `null` olur.
 
 **İcazə** · `tax_profile.read`
 
@@ -43,10 +43,12 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "document_date": "2026-12-21"
+  },
   "body": {}
 }
 ```
@@ -58,30 +60,32 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "status": "active",
-    "package_code": "Nümunə dəyər",
-    "package_version": 1,
-    "taxpayer_kind": "Nümunə dəyər",
-    "primary_regime": "Nümunə dəyər",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "package_code": "az.kos",
+    "package_version": "1",
+    "taxpayer_kind": "legal_entity",
+    "primary_regime": "profit_tax",
     "vat_registered": true,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "review_state": "Nümunə dəyər",
-    "confirmed_at": "2026-09-22T10:30:00+04:00",
-    "settings": {}
+    "horizontal_monitoring": false,
+    "effective_from": "2026-01-01T00:00:00+04:00",
+    "effective_to": null,
+    "status": "active",
+    "review_state": "confirmed",
+    "confirmed_at": "2026-12-21T00:00:00+04:00",
+    "settings": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Vergi profili qeydini yenilə
+### Vergi profilini təyin et
 
 **Endpoint** · `PUT /api/v1/tax-profile`
 
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+`effective_from` tarixindən yeni profil versiyası yaradır (eyni tarixli versiya varsa onu yeniləyir); əvvəlki versiya bir gün əvvəl bağlanır.
 
 **İcazə** · `tax_profile.update`
 
@@ -90,15 +94,17 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "package_code": "Nümunə dəyər",
-    "taxpayer_kind": "Nümunə dəyər",
-    "primary_regime": "Nümunə dəyər",
+    "effective_from": "2026-01-01",
+    "taxpayer_kind": "legal_entity",
+    "primary_regime": "profit_tax",
     "vat_registered": true,
+    "horizontal_monitoring": false,
     "confirmed": true
   }
 }
@@ -111,31 +117,32 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
   "status": "success",
   "message": null,
   "data": {
-    "status": "active",
-    "package_code": "Nümunə dəyər",
-    "package_version": 1,
-    "taxpayer_kind": "Nümunə dəyər",
-    "primary_regime": "Nümunə dəyər",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "package_code": "az.kos",
+    "package_version": "1",
+    "taxpayer_kind": "legal_entity",
+    "primary_regime": "profit_tax",
     "vat_registered": true,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "review_state": "Nümunə dəyər",
-    "confirmed_at": "2026-09-22T10:30:00+04:00",
-    "settings": {},
-    "confirmed": true
+    "horizontal_monitoring": false,
+    "effective_from": "2026-01-01T00:00:00+04:00",
+    "effective_to": null,
+    "status": "active",
+    "review_state": "confirmed",
+    "confirmed_at": "2026-12-21T00:00:00+04:00",
+    "settings": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — ödəyici növü/rejim uyğunsuzdur, rejimdə ƏDV icazəli deyil və ya tarix vergi kilidindən əvvəldir.
 
-**Biznes təsiri** · Vergi profili konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Vergi profili: hazırlıq vəziyyətini yoxla
+### Vergi hazırlığını yoxla
 
 **Endpoint** · `GET /api/v1/tax-profile/readiness`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Profilin vergi əməliyyatları üçün hazır olub-olmadığını yoxlayır. `blocking` tapıntı varsa `ready = false` olur.
 
 **İcazə** · `tax_profile.read`
 
@@ -144,7 +151,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {},
@@ -159,30 +166,29 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "status": "active",
-    "package_code": "Nümunə dəyər",
-    "package_version": 1,
-    "taxpayer_kind": "Nümunə dəyər",
-    "primary_regime": "Nümunə dəyər",
-    "vat_registered": true,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "review_state": "Nümunə dəyər",
-    "confirmed_at": "2026-09-22T10:30:00+04:00",
-    "settings": {}
+    "ready": true,
+    "profile_status": "active",
+    "findings": [
+      {
+        "code": "vat_registration_threshold",
+        "severity": "warning",
+        "message": "Son 12 aylıq dövriyyə ƏDV qeydiyyatı həddinə çatıb; rəsmi status təsdiqlənməlidir.",
+        "amount": "215000.0000",
+        "threshold": "200000.0000",
+        "confirmation_required": true
+      }
+    ]
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Vergi profili: sxemi al
+### Profil seçimlərini al
 
 **Endpoint** · `GET /api/v1/tax-profile/schema`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Aktiv paketin icazə verdiyi ödəyici növlərini və vergi rejimlərini qaytarır. `package_code` ilə başqa paket seçilə bilər.
 
 **İcazə** · `tax_profile.read`
 
@@ -191,7 +197,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {},
@@ -206,22 +212,50 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "status": "active",
-    "package_code": "Nümunə dəyər",
-    "package_version": 1,
-    "taxpayer_kind": "Nümunə dəyər",
-    "primary_regime": "Nümunə dəyər",
-    "vat_registered": true,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "review_state": "Nümunə dəyər",
-    "confirmed_at": "2026-09-22T10:30:00+04:00",
-    "settings": {}
+    "package_code": "az.kos",
+    "taxpayer_kinds": {
+      "legal_entity": "Hüquqi şəxs",
+      "individual_entrepreneur": "Fərdi sahibkar"
+    },
+    "regimes": [
+      {
+        "code": "profit_tax",
+        "label": "Mənfəət vergisi",
+        "taxpayer_kinds": [
+          "legal_entity"
+        ],
+        "vat_allowed": true,
+        "registrations": [
+          "profit_tax"
+        ]
+      },
+      {
+        "code": "simplified",
+        "label": "Sadələşdirilmiş vergi",
+        "taxpayer_kinds": [
+          "legal_entity",
+          "individual_entrepreneur"
+        ],
+        "vat_allowed": false,
+        "registrations": [
+          "simplified_tax"
+        ]
+      }
+    ],
+    "fields": [
+      {
+        "key": "taxpayer_kind",
+        "label": "Təşkilati struktur forma",
+        "type": "select",
+        "required": true,
+        "options": {
+          "legal_entity": "Hüquqi şəxs",
+          "individual_entrepreneur": "Fərdi sahibkar"
+        }
+      }
+    ]
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.

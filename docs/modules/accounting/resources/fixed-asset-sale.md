@@ -5,42 +5,53 @@ title: Əsas vəsait satışları
 
 # Əsas vəsait satışları
 
-Əsas vəsait satışları resursu mühasibatlıq və maliyyə modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Bir və ya bir neçə əsas vəsaitin müştəriyə satış sənədi. Təsdiqlənəndə kartlar `sold` vəziyyətinə keçir, satış məbləği müştərinin borcuna yazılır və aktivin qalıq dəyəri uçotdan çıxarılır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `fixed_asset_sales`
+Integration token · `fixed_asset_sales.read` · `create` · `update` · `delete` · `confirm` · `cancel`
 :::
 
 ## Həyat dövrü
 
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
+| State | Mənası | Davranış |
+| --- | --- | --- |
+| `draft` | Qaralama | Redaktə edilə, silinə, təsdiqlənə və ya ləğv edilə bilər. |
+| `posted` | Təsdiqlənib | Kartlar `sold` olub. Dəyişmək olmur; yalnız ləğv etmək olar. |
+| `cancelled` | Ləğv edilib | Təsdiqlənmiş satış ləğv olunanda kartlar əvvəlki vəziyyətinə qayıdır. Son vəziyyətdir. |
 
 ## Field-lər
 
-**Sənəd identifikasiyası.** `user_id` dəyişməyən yaradan User hesabıdır; `owner_id` dəyişdirilə və boş saxlanıla bilən cavabdeh Employee qeydidir. İstifadəçi ilə yaradılan sənəddə ilkin cavabdeh həmin istifadəçiyə bağlı aktiv əməkdaş olur. İnteqrasiya və fon əməliyyatında cavabdeh açıq seçilməyibsə boş qalır. İstifadəçi əməkdaş qeydinə bağlı deyilsə əl ilə sənəd yarada bilmir.
-
-
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `user_id` | UUID | Sənədi yaradan User hesabı; sistem tərəfindən təyin olunur və dəyişmir. |
-| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si; açıq seçilə, dəyişdirilə və təmizlənə bilər. |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `date` | datetime/null | Əməliyyatın biznes tarixidir. |
-| `customer_id` | UUID | Satışın aid olduğu müştərini göstərir. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `reason` | string/null | Resursun “reason” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `created_by` | string/null | Resursun “created by” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
+| `id` | UUID | Sənədin identifikatorudur. |
+| `name` | string | Sənəd nömrəsi. Göndərilməsə avtomatik verilir; yeniləmədə dəyişmir. |
+| `date` | datetime | Satış tarixi. Kartın istismara qəbul tarixindən əvvəl ola bilməz. |
+| `customer_id` | UUID | Alıcı tərəfdaş (`partners`). |
+| `customer_name` | string/null | Alıcının adı. |
+| `reason` | string/null | Qeyd və ya satış səbəbi (maks. 5000). |
+| `state` | enum | `draft`, `posted`, `cancelled`. |
+| `branch_id` / `branch_name` | UUID / string | Filial. Kartların filialından avtomatik təyin olunur; bütün kartlar eyni filiala aid olmalıdır. |
+| `owner_id` / `owner_name` | UUID/null / string/null | Cavabdeh əməkdaş. İstəyə bağlı; aktiv əməkdaş olmalıdır. |
+| `department_id` / `department_name` | UUID/null / string/null | Şöbə. İstəyə bağlı. |
+| `user_id` / `created_by_name` | UUID / string/null | Sənədi yaradan istifadəçi. Sistem təyin edir. |
+| `items[].fixed_asset_id` | UUID | Satılan kart. `active` və ya `conserved` vəziyyətdə olmalıdır; sənəddə təkrarlanmır. |
+| `items[].sale_amount` | decimal | Satış məbləği (≥ 0). |
+| `items[].carrying_amount` | decimal/null | Təsdiq anındakı qalıq dəyər. Sistem yazır. |
+| `items[].fixed_asset_name` | string/null | Kartın adı. |
+| `sale_amount` / `carrying_amount` | decimal | Sətirlərin cəmi (yalnız siyahıda). |
+| `payment_status` | enum | Ödəniş vəziyyəti: `draft`, `cancelled`, `unpaid`, `partial`, `paid` və s. Hesablaşmaya baxış icazəsi olduqda qaytarılır. |
+| `paid_amount` / `remaining_amount` | decimal | Ödənilən və qalan məbləğ (eyni şərtlə). |
+| `archived_at` | datetime/null | Arxivlənmə vaxtı; `null` — arxivdə deyil. |
+
+Tək sənəd cavabında `branch`, `customer` və `items[].asset` iç-içə obyekt kimi də gəlir.
 
 ## Endpointlər
 
-### Əsas vəsait satışları siyahısını al
+### Satışların siyahısını al
 
 **Endpoint** · `GET /api/v1/fixed-asset-sales`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Sənədləri tarixə görə (yenidən köhnəyə) qaytarır; `meta.totals` `sale_amount` və `carrying_amount` cəmlərini verir. Filtrlər: `q` — sənəd nömrəsi üzrə; `state`; `date_from`, `date_to`; `filter[customer_id]`, `filter[date]`, `filter[state]`, `filter[payment_status]`; `archive_view` — `current` (default), `archived`, `all`; `page`, `per_page` (maks. 100).
 
 **İcazə** · `fixed_asset_sales.read`
 
@@ -49,14 +60,16 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
-    "q": "qəhvə",
-    "state": "draft",
-    "date_from": "2026-09-22",
-    "date_to": "2026-09-22"
+    "state": "posted",
+    "date_from": "2026-09-01",
+    "date_to": "2026-09-30",
+    "filter[customer_id]": "33333333-3333-4333-8333-333333333333",
+    "page": 1,
+    "per_page": 20
   },
   "body": {}
 }
@@ -70,21 +83,28 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "name": "Nümunə qeyd",
-      "state": "draft",
-      "branch_id": "44444444-4444-4444-8444-444444444444",
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "FA/SALE/2026/000001",
+      "date": "2026-09-22T00:00:00.000000Z",
       "customer_id": "33333333-3333-4333-8333-333333333333",
-      "date": "2026-09-22",
-      "reason": "Nümunə səbəb",
-      "created_by": "Nümunə dəyər",
-      "q": "qəhvə",
-      "date_from": "2026-09-22",
-      "date_to": "2026-09-22"
+      "customer_name": "Nümunə MMC",
+      "branch_id": "44444444-4444-4444-8444-444444444444",
+      "branch_name": "Mərkəz",
+      "state": "posted",
+      "reason": "Köhnə avadanlığın satışı",
+      "owner_id": "55555555-5555-4555-8555-555555555555",
+      "owner_name": "Nümunə Əməkdaş",
+      "sale_amount": "1500.0000",
+      "carrying_amount": "1200.0000",
+      "payment_status": "unpaid",
+      "paid_amount": "0.0000",
+      "remaining_amount": "1500.0000",
+      "archived_at": null
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/fixed-asset-sales?page=1",
+    "last": "https://erp.example.test/api/v1/fixed-asset-sales?page=1",
     "prev": null,
     "next": null
   },
@@ -94,20 +114,104 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "last_page": 1,
     "per_page": 20,
     "to": 1,
-    "total": 1
+    "total": 1,
+    "totals": {
+      "values": {
+        "sale_amount": "1500.0000",
+        "carrying_amount": "1200.0000"
+      },
+      "by_currency": []
+    }
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — filtr dəyəri yanlışdır.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
+### Satışı oxu
 
-### Əsas vəsait satışları qeydi yarat
+**Endpoint** · `GET /api/v1/fixed-asset-sales/{fixedAssetSale}`
+
+Sənədi sətirləri ilə birlikdə qaytarır.
+
+**İcazə** · `fixed_asset_sales.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "FA/SALE/2026/000001",
+    "date": "2026-09-22T00:00:00.000000Z",
+    "customer_id": "33333333-3333-4333-8333-333333333333",
+    "customer_name": "Nümunə MMC",
+    "customer": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Nümunə MMC"
+    },
+    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "branch_name": "Mərkəz",
+    "branch": {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Mərkəz"
+    },
+    "state": "posted",
+    "reason": "Köhnə avadanlığın satışı",
+    "user_id": "66666666-6666-4666-8666-666666666666",
+    "created_by_name": "integration",
+    "owner_id": "55555555-5555-4555-8555-555555555555",
+    "owner_name": "Nümunə Əməkdaş",
+    "department_id": null,
+    "department_name": null,
+    "archived_at": null,
+    "is_archived": false,
+    "items": [
+      {
+        "id": "77777777-7777-4777-8777-777777777777",
+        "fixed_asset_id": "88888888-8888-4888-8888-888888888888",
+        "fixed_asset_name": "Noutbuk Dell",
+        "sale_amount": "1500.0000",
+        "carrying_amount": "1200.0000",
+        "asset": {
+          "id": "88888888-8888-4888-8888-888888888888",
+          "code": "FA-000010",
+          "name": "Noutbuk Dell",
+          "state": "sold"
+        }
+      }
+    ],
+    "payment_status": "unpaid",
+    "paid_amount": "0.0000",
+    "remaining_amount": "1500.0000"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır.
+
+### Satış yarat
 
 **Endpoint** · `POST /api/v1/fixed-asset-sales`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+`draft` satış sənədi yaradır. Zəruri: `date`, `customer_id`, ən azı bir `items` sətri (`fixed_asset_id`, `sale_amount`).
 
 **İcazə** · `fixed_asset_sales.create`
 
@@ -116,19 +220,20 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
     "date": "2026-09-22",
     "customer_id": "33333333-3333-4333-8333-333333333333",
-    "reason": "Nümunə səbəb",
+    "owner_id": "55555555-5555-4555-8555-555555555555",
+    "reason": "Köhnə avadanlığın satışı",
     "items": [
       {
-        "fixed_asset_id": "33333333-3333-4333-8333-333333333333",
-        "sale_amount": 1
+        "fixed_asset_id": "88888888-8888-4888-8888-888888888888",
+        "sale_amount": 1500
       }
     ]
   }
@@ -142,32 +247,226 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Aktiv satışı yaradıldı.",
   "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "FA/SALE/2026/000001",
+    "date": "2026-09-22T00:00:00.000000Z",
     "customer_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "reason": "Nümunə səbəb",
-    "created_by": "Nümunə dəyər",
+    "customer_name": "Nümunə MMC",
+    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "branch_name": "Mərkəz",
+    "state": "draft",
+    "reason": "Köhnə avadanlığın satışı",
+    "owner_id": "55555555-5555-4555-8555-555555555555",
+    "owner_name": "Nümunə Əməkdaş",
     "items": [
       {
-        "fixed_asset_id": "33333333-3333-4333-8333-333333333333",
-        "sale_amount": 1
+        "id": "77777777-7777-4777-8777-777777777777",
+        "fixed_asset_id": "88888888-8888-4888-8888-888888888888",
+        "fixed_asset_name": "Noutbuk Dell",
+        "sale_amount": "1500.0000",
+        "carrying_amount": null
       }
     ]
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `422` — validasiya xətası (məs. kart `active`/`conserved` deyil, kartlar müxtəlif filiallardandır, `owner_id` aktiv əməkdaş deyil).
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+### Satışı yenilə
 
-### Əsas vəsait satışları qeydini sil
+**Endpoint** · `PATCH|PUT /api/v1/fixed-asset-sales/{fixedAssetSale}`
+
+Yalnız `draft` sənədi dəyişir. Body yaratma ilə eynidir və tam göndərilir: `items` siyahısı köhnə sətirləri tam əvəz edir. `name` dəyişmir.
+
+**İcazə** · `fixed_asset_sales.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "date": "2026-09-23",
+    "customer_id": "33333333-3333-4333-8333-333333333333",
+    "reason": "Köhnə avadanlığın satışı",
+    "items": [
+      {
+        "fixed_asset_id": "88888888-8888-4888-8888-888888888888",
+        "sale_amount": 1400
+      }
+    ]
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Aktiv satışı yeniləndi.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "FA/SALE/2026/000001",
+    "date": "2026-09-23T00:00:00.000000Z",
+    "customer_id": "33333333-3333-4333-8333-333333333333",
+    "state": "draft",
+    "items": [
+      {
+        "id": "99999999-9999-4999-8999-999999999999",
+        "fixed_asset_id": "88888888-8888-4888-8888-888888888888",
+        "fixed_asset_name": "Noutbuk Dell",
+        "sale_amount": "1400.0000",
+        "carrying_amount": null
+      }
+    ]
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — sənəd `draft` deyil və ya validasiya xətası.
+
+### Satışı təsdiqlə
+
+**Endpoint** · `POST /api/v1/fixed-asset-sales/{fixedAssetSale}/post`
+
+`draft` sənədi `posted` edir: hər kartın qalıq dəyəri `carrying_amount`-a yazılır, kart `sold` olur və satış uçota düşür. Artıq `posted` sənəd üçün təkrar çağırış eyni cavabı qaytarır.
+
+**İcazə** · `fixed_asset_sales.confirm`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Aktiv satışı təsdiqləndi.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "FA/SALE/2026/000001",
+    "state": "posted",
+    "items": [
+      {
+        "fixed_asset_id": "88888888-8888-4888-8888-888888888888",
+        "sale_amount": "1400.0000",
+        "carrying_amount": "1200.0000"
+      }
+    ],
+    "payment_status": "unpaid",
+    "paid_amount": "0.0000",
+    "remaining_amount": "1400.0000"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — sənəd `cancelled`-dir, sətir yoxdur, kart artıq istismarda deyil və ya tarix istismara qəbul tarixindən əvvəldir.
+
+### Satışı ləğv et
+
+**Endpoint** · `POST /api/v1/fixed-asset-sales/{fixedAssetSale}/cancel`
+
+Sənədi `cancelled` edir. `draft` sənəd sadəcə ləğv olunur; `posted` satışda kartlar əvvəlki vəziyyətinə qaytarılır və uçot yazılışı geri alınır. Artıq ləğv edilmiş sənəd üçün eyni cavab qaytarılır.
+
+**İcazə** · `fixed_asset_sales.cancel`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Aktiv satışı ləğv edildi.",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "FA/SALE/2026/000001",
+    "state": "cancelled"
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — kart artıq `sold` vəziyyətində deyil.
+
+### Satışı arxivləşdir
+
+**Endpoint** · `PATCH /api/v1/fixed-asset-sales/{record}/archive`
+
+`archived: true` sənədi arxivə göndərir, `false` arxivdən çıxarır. Sənədin vəziyyəti dəyişmir.
+
+**İcazə** · `fixed_asset_sales.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "record": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "archived": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": null
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — `archived` göndərilməyib.
+
+### Satışı sil
 
 **Endpoint** · `DELETE /api/v1/fixed-asset-sales/{fixedAssetSale}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Yalnız `draft` sənədi silir.
 
 **İcazə** · `fixed_asset_sales.delete`
 
@@ -176,7 +475,8 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
@@ -196,204 +496,4 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Əsas vəsait satışları qeydini oxu
-
-**Endpoint** · `GET /api/v1/fixed-asset-sales/{fixedAssetSale}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `fixed_asset_sales.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "customer_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "reason": "Nümunə səbəb",
-    "created_by": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Əsas vəsait satışları qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/fixed-asset-sales/{fixedAssetSale}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
-
-**İcazə** · `fixed_asset_sales.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "name": "Nümunə qeyd",
-    "date": "2026-09-22",
-    "customer_id": "33333333-3333-4333-8333-333333333333",
-    "reason": "Nümunə səbəb",
-    "items": [
-      {
-        "fixed_asset_id": "33333333-3333-4333-8333-333333333333",
-        "sale_amount": 1
-      }
-    ]
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Aktiv satışı yeniləndi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "customer_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "reason": "Nümunə səbəb",
-    "created_by": "Nümunə dəyər",
-    "items": [
-      {
-        "fixed_asset_id": "33333333-3333-4333-8333-333333333333",
-        "sale_amount": 1
-      }
-    ]
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Əsas vəsait satışları qeydini ləğv et
-
-**Endpoint** · `POST /api/v1/fixed-asset-sales/{fixedAssetSale}/cancel`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `fixed_asset_sales.cancel`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Aktiv satışı ləğv edildi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "customer_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "reason": "Nümunə səbəb",
-    "created_by": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Əsas vəsait satışları qeydini post et
-
-**Endpoint** · `POST /api/v1/fixed-asset-sales/{fixedAssetSale}/post`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `fixed_asset_sales.confirm`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "fixedAssetSale": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Aktiv satışı təsdiqləndi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "customer_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "reason": "Nümunə səbəb",
-    "created_by": "Nümunə dəyər"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — qeyd tapılmır; `422` — sənəd `draft` deyil.

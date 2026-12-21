@@ -5,63 +5,60 @@ title: İstehsal sifarişləri
 
 # İstehsal sifarişləri
 
-İstehsal sifarişləri resursu istehsal modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+İstehsal sifarişi tərkib (BOM) əsasında material, çıxış və mərhələ planını saxlayır; icra əmrləri ilə material sərfi, faktiki çıxış, qəbul və maya xərcləri qeyd olunur. Sorğular cari filial kontekstində işləyir.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `manufacturing_orders`, `manufacturing_cancellations`, `manufacturing_material_consumptions`, `manufacturing_outputs`, `manufacturing_reports`
+Integration token · filial konteksti · `manufacturing_orders`, `manufacturing_cancellations`, `manufacturing_material_consumptions`, `manufacturing_outputs`, `manufacturing_cost_entries`, `manufacturing_quality_inspections`
 :::
 
-## Həyat dövrü
-
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
-
-
-| State | Mənası | Sistem təsiri |
+| State | Mənası | Keçid |
 | --- | --- | --- |
-| `user_id` | UUID | Sənədi yaradan User hesabı; sistem tərəfindən təyin olunur və dəyişmir. |
-| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si; açıq seçilə, dəyişdirilə və təmizlənə bilər. |
-| `draft` | Qaralama | Redaktə edilə bilər; post edilmiş əməliyyat nəticəsi yoxdur. |
-| `confirmed` | Təsdiqlənib | Öhdəlik və ya plan təsdiqlənib; faktiki nəticə növbəti icra/post addımından asılıdır. |
-| `in_progress` | İcradadır | İş başladılıb, lakin hələ tamamlanmayıb. |
-| `completed` | Tamamlanıb | İş axınının tələb olunan icrası yekunlaşıb. |
-| `closed` | Bağlı | Əməliyyat tamamlanıb və yeni hərəkət qəbulu dayandırılıb. |
-| `cancelled` | Ləğv edilib | Əməliyyat dayandırılıb; əvvəl yaranmış nəticələr domain qaydasına görə revers edilir. |
+| `draft` | Qaralama | Plan redaktə edilə və sifariş silinə bilər. `confirm` → `confirmed`. |
+| `confirmed` | Təsdiqlənib | Materiallar rezerv olunur. `start` → `in_progress`. |
+| `in_progress` | İcradadır | İcra əmrləri qəbul olunur. `complete` → `completed`. |
+| `completed` | Tamamlanıb | Məcburi mərhələlər və faktiki çıxış qeyd olunub. `close` → `closed`. |
+| `closed` | Bağlı | Yeni icra qəbul olunmur; `reopen` ilə qaralamaya qaytarıla bilər. |
+| `cancelled` | Ləğv edilib | `draft`, `confirmed`, `in_progress`, `completed` vəziyyətindən `cancel` ilə. |
+
+`reopen` sifarişi `confirmed`, `in_progress`, `completed` və ya `closed` vəziyyətindən `draft`-a qaytarır. Bağlı icra faktı olan sifariş əvvəlcə həmin faktlar açılmadan ləğv edilə və ya qaralamaya qaytarıla bilməz.
 
 ## Field-lər
 
-**Sənəd identifikasiyası.** `user_id` dəyişməyən yaradan User hesabıdır; `owner_id` dəyişdirilə və boş saxlanıla bilən cavabdeh Employee qeydidir. İstifadəçi ilə yaradılan sənəddə ilkin cavabdeh həmin istifadəçiyə bağlı aktiv əməkdaş olur. İnteqrasiya və fon əməliyyatında cavabdeh açıq seçilməyibsə boş qalır. İstifadəçi əməkdaş qeydinə bağlı deyilsə əl ilə sənəd yarada bilmir.
-
-
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `bom_id` | UUID | Qeydi əlaqəli “bom” resursuna bağlayır. |
-| `stock_id` | UUID | Məhsul hərəkətinin aid olduğu anbarı müəyyən edir. |
-| `source_location_id` | UUID | Qeydi əlaqəli “source location” resursuna bağlayır. |
-| `destination_location_id` | UUID | Qeydi əlaqəli “destination location” resursuna bağlayır. |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `planned_quantity` | number | Resursun “planned quantity” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `planned_start_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `planned_end_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `actual_start_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `actual_end_at` | datetime/null | Əməliyyatın baş verdiyi server vaxtıdır. |
-| `actual_material_cost` | number | Resursun “actual material cost” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `closing_journal_entry_id` | UUID | Qeydi əlaqəli “closing journal entry” resursuna bağlayır. |
-| `bom_snapshot` | array/object | Resursun “bom snapshot” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `routing_snapshot` | array/object | Resursun “routing snapshot” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `lock_version` | number | Resursun “lock version” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `note` | string/null | Əməliyyatla bağlı daxili qeyddir. |
+| `id` | UUID | Sifarişin identifikatoru. |
+| `name` | string | Sifariş adı/nömrəsi, maks. 100 simvol. |
+| `state` | enum | Yuxarıdakı vəziyyətlərdən biri. |
+| `branch_id` | UUID | Filial; cari filial kontekstindən təyin olunur. |
+| `bom_id` | UUID/null | Tərkib. Verilərsə, materiallar, çıxışlar və mərhələlər ondan götürülür; tərkib aktiv və həmin filiala aid olmalıdır. |
+| `stock_id` | UUID | Materialların çıxdığı anbar. |
+| `destination_stock_id` | UUID | Hazır məhsulun qəbul olunduğu anbar; göndərilməsə `stock_id` götürülür. |
+| `date` | date | Sənəd tarixi; göndərilməsə bugünkü tarix. |
+| `planned_quantity` | decimal | Tərkibin neçə dəfə istehsal olunacağını göstərən əmsal; göndərilməsə `1`. |
+| `planned_start_at`, `planned_end_at` | datetime/null | Planlanan başlama və bitmə vaxtı. |
+| `actual_start_at`, `actual_end_at` | datetime/null | Faktiki başlama/bitmə; sistem təyin edir. |
+| `actual_material_cost` | decimal | Faktiki material maya dəyəri; yalnız oxunur. |
+| `materials[]` | array | Material sətirləri: `product_id`, `unit_id`, `planned_quantity`, `consumed_quantity`, `actual_cost`, `product_name`, `unit_name`. |
+| `planned_outputs[]` | array | Planlanan çıxışlar: `product_id`, `unit_id`, `planned_quantity`, `cost_share_percent`, `output_role` (`product`, `byproduct`, `reusable`). |
+| `operations[]` | array | Mərhələlər: `code`, `name`, `state`, `work_center_id`, `predecessor_codes`, `planned_minutes`, `quality_check_required`. |
+| `batches[]` | array | İcra partiyaları (`id`, `name`, `state`); yaradılanda birinci partiya avtomatik açılır. |
+| `progress` | object | İcra gedişi: `materials`, `outputs`, `operations`, `blockers`, `current_stage`. |
+| `cost_summary` | object | `material`, `labor_and_expenses`, `received`, `loss`, `valuation_variance`, `wip`. |
+| `lock_version` | integer | Paralel dəyişikliyə qarşı versiya; yazma sorğusunda göndərilərsə cari versiya ilə üst-üstə düşməlidir. |
+| `note` | string/null | Qeyd. |
+| `is_archived` | boolean | Sifariş arxivdədirsə `true`. |
+| `user_id` | UUID | Sənədi yaradan istifadəçi; yalnız oxunur. |
+| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si. |
 
 ## Endpointlər
 
-### İstehsal sifarişləri siyahısını al
+Sifariş cavabı (`present`) bütün yazma və oxuma endpoint-lərində eyni formadadır; aşağıda bir dəfə tam göstərilir.
+
+### Sifarişlərin siyahısı
 
 **Endpoint** · `GET /api/v1/manufacturing/orders`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Səhifələnmiş siyahı qaytarır. Filtrlər: `search` (ad üzrə), `state`, `archive_view` (`current`, `archived`, `all`; standart `current`), `per_page` (1–100, standart 25).
 
 **İcazə** · `manufacturing_orders.read`
 
@@ -70,10 +67,14 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "state": "in_progress",
+    "search": "İS-",
+    "per_page": 25
+  },
   "body": {}
 }
 ```
@@ -86,21 +87,21 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "name": "Nümunə qeyd",
-      "state": "draft",
-      "branch_id": "44444444-4444-4444-8444-444444444444",
-      "bom_id": "33333333-3333-4333-8333-333333333333",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "İS-0001",
+      "state": "in_progress",
+      "bom_id": "22222222-2222-4222-8222-222222222222",
       "stock_id": "33333333-3333-4333-8333-333333333333",
-      "source_location_id": "33333333-3333-4333-8333-333333333333",
-      "destination_location_id": "33333333-3333-4333-8333-333333333333",
-      "planned_quantity": 1,
-      "planned_start_at": "2026-09-22T10:30:00+04:00",
-      "planned_end_at": "2026-09-22T10:30:00+04:00"
+      "destination_stock_id": "33333333-3333-4333-8333-333333333333",
+      "date": "2026-12-01",
+      "planned_quantity": "10.00000000",
+      "planned_end_at": "2026-12-05T18:00:00+04:00",
+      "lock_version": 3
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/manufacturing/orders?page=1",
+    "last": "https://erp.example.test/api/v1/manufacturing/orders?page=1",
     "prev": null,
     "next": null
   },
@@ -108,22 +109,130 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
-    "per_page": 20,
+    "per_page": 25,
     "to": 1,
-    "total": 1
+    "total": 1,
+    "totals": {
+      "planned_quantity": "10.00000000"
+    }
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
+### Sifarişi oxu
 
-### İstehsal sifarişləri qeydi yarat
+**Endpoint** · `GET /api/v1/manufacturing/orders/{order}`
+
+Sifarişi plan sətirləri, partiyalar, icra faktları, gediş və maya xülasəsi ilə qaytarır.
+
+**İcazə** · `manufacturing_orders.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "order": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`** · Seçilmiş sahələr
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "İS-0001",
+    "state": "confirmed",
+    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "bom_id": "22222222-2222-4222-8222-222222222222",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
+    "date": "2026-12-01",
+    "planned_quantity": "10.00000000",
+    "planned_start_at": "2026-12-02T09:00:00+04:00",
+    "planned_end_at": "2026-12-05T18:00:00+04:00",
+    "actual_start_at": null,
+    "actual_end_at": null,
+    "actual_material_cost": "0.0000",
+    "lock_version": 2,
+    "note": null,
+    "materials": [
+      {
+        "id": "55555555-5555-4555-8555-555555555555",
+        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_name": "Taxta lövhə",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "planned_quantity": "20.00000000",
+        "consumed_quantity": "0.00000000",
+        "actual_cost": "0.0000",
+        "operation_id": null
+      }
+    ],
+    "planned_outputs": [
+      {
+        "id": "88888888-8888-4888-8888-888888888888",
+        "product_id": "99999999-9999-4999-8999-999999999999",
+        "product_name": "Qapı",
+        "unit_id": "77777777-7777-4777-8777-777777777777",
+        "unit_name": "ədəd",
+        "planned_quantity": "10.00000000",
+        "cost_share_percent": "100.0000",
+        "output_role": "product"
+      }
+    ],
+    "operations": [
+      {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "code": "CUT",
+        "name": "Kəsmə",
+        "state": "waiting",
+        "work_center_id": null,
+        "predecessor_codes": "",
+        "planned_minutes": "60.00"
+      }
+    ],
+    "batches": [
+      {
+        "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "name": "1",
+        "state": "open"
+      }
+    ],
+    "parameters": [],
+    "cost_summary": {
+      "material": "0.0000",
+      "labor_and_expenses": "0.0000",
+      "received": "0.0000",
+      "loss": "0.0000",
+      "valuation_variance": "0.0000",
+      "wip": "0.0000"
+    },
+    "is_archived": false,
+    "user_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "owner_id": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — icazə yoxdur; `404` — sifariş tapılmır.
+
+### Sifariş yarat
 
 **Endpoint** · `POST /api/v1/manufacturing/orders`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+`draft` vəziyyətində sifariş yaradır. `materials`, `planned_outputs`, `operations` göndərilməsə, `bom_id` tərkibindən `planned_quantity` əmsalı ilə hesablanır.
 
 **İcazə** · `manufacturing_orders.create`
 
@@ -132,62 +241,73 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "bom_id": "33333333-3333-4333-8333-333333333333",
+    "name": "İS-0001",
+    "bom_id": "22222222-2222-4222-8222-222222222222",
     "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "name": "Nümunə qeyd",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22",
-    "planned_end_at": "2026-09-22",
-    "note": "Sintetik nümunə məlumatı"
+    "destination_stock_id": "33333333-3333-4333-8333-333333333333",
+    "date": "2026-12-01",
+    "planned_quantity": "10",
+    "planned_start_at": "2026-12-02T09:00:00+04:00",
+    "planned_end_at": "2026-12-05T18:00:00+04:00",
+    "note": null
   }
 }
 ```
 
-**Response JSON · `201`**
+Body sahələri: `name` (məcburi, string ≤100), `stock_id` (məcburi, UUID), `bom_id`, `destination_stock_id`, `date`, `planned_quantity` (>0), `planned_start_at`, `planned_end_at`, `note`, `parameters` — opsional. Tərkibsiz və ya fərdi plan üçün:
+
+- `materials[]` / `planned_outputs[]`: `product_id`, `unit_id`, `planned_quantity` məcburi; `operation_code`, `quantity_formula`, `quality_plan_id`, `cost_share_percent` (0–100), `output_role`, `required` opsional.
+- `operations[]`: `name` məcburi; `code`, `work_center_id`, `predecessor_codes`, `planned_minutes`, `quality_check_required`, `quality_plan_id`, `instructions` opsional.
+
+Rəqəmlər ən çox 12 tam və 8 kəsr rəqəmli ola bilər.
+
+**Response JSON · `201`** — sifariş cavabı ("Sifarişi oxu" ilə eyni forma), `state: "draft"`.
+
+**Xətalar** · `401`; `403`; `422` — yoxlama xətası, tərkib aktiv deyil və ya başqa filiala aiddir.
+
+### Sifarişi yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/manufacturing/orders/{order}`
+
+Yalnız `draft` sifarişin planını dəyişir. Sahələr yaratma ilə eynidir, hamısı opsionaldır. Göndərilən `materials`, `planned_outputs`, `operations` siyahıları mövcud sətirləri əvəz edir; sətri saxlamaq üçün onun `id`-sini göndərin.
+
+**İcazə** · `manufacturing_orders.update`
+
+**Request JSON**
 
 ```json
 {
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "order": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "planned_quantity": "12",
+    "planned_end_at": "2026-12-06T18:00:00+04:00",
+    "lock_version": 1
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Response JSON · `200`** — yenilənmiş sifariş cavabı.
 
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
+**Xətalar** · `401`; `403`; `404`; `422` — sifariş `draft` deyil, `lock_version` köhnədir və ya çıxış anbarı dəyişdirilir.
 
-### İstehsal sifarişləri qeydini sil
+### Sifarişi sil
 
 **Endpoint** · `DELETE /api/v1/manufacturing/orders/{order}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Yalnız icra faktı olmayan `draft` sifariş silinir.
 
 **İcazə** · `manufacturing_orders.delete`
 
@@ -196,10 +316,10 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
+    "order": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -216,71 +336,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401`; `403`; `404`; `422` — sifariş `draft` deyil və ya bağlı icra sənədləri var.
 
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
+### Arxivə göndər / arxivdən çıxar
 
-### İstehsal sifarişləri qeydini oxu
+**Endpoint** · `PATCH /api/v1/manufacturing-orders/{record}/archive`
 
-**Endpoint** · `GET /api/v1/manufacturing/orders/{order}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_orders.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İstehsal sifarişləri qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/manufacturing/orders/{order}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+`archived: true` sifarişi arxivə göndərir, `false` geri qaytarır. Arxivdəki sifarişlər siyahıda yalnız `archive_view=archived|all` ilə görünür.
 
 **İcazə** · `manufacturing_orders.update`
 
@@ -289,21 +351,15 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
+    "record": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
-    "name": "Nümunə qeyd",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_start_at": "2026-09-22",
-    "planned_end_at": "2026-09-22",
-    "note": "Sintetik nümunə məlumatı",
-    "lock_version": 1
+    "archived": true
   }
 }
 ```
@@ -314,94 +370,48 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 {
   "status": "success",
   "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
+  "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401`; `403`; `404`; `422` — `archived` boolean deyil.
 
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
+### Vəziyyət keçidləri
 
-### İstehsal sifarişləri: state keçidi et
+**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/{confirm|start|complete|close|cancel|reopen}`
 
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/cancel`
+Sifarişi növbəti vəziyyətə keçirir (cədvələ bax). `Idempotency-Key` məcburidir (≤120 simvol); eyni açarla təkrar sorğu eyni nəticəni qaytarır, eyni açarla fərqli məlumat rədd olunur. `close` zamanı plan–fakt fərqi varsa `note` məcburidir.
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `manufacturing_cancellations.update`
+**İcazə** · `cancel` üçün `manufacturing_cancellations.update`; digərləri üçün `manufacturing_orders.update`.
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
+    "order": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
+  "body": {
+    "lock_version": 2,
+    "note": "Plan–fakt fərqi: 1 ədəd brak."
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
+**Response JSON · `200`** — yeni vəziyyətli sifariş cavabı.
 
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
+**Xətalar** · `401`; `403`; `404`; `422` — vəziyyət keçidə uyğun deyil, açar yoxdur, `lock_version` köhnədir, məcburi mərhələ tamamlanmayıb, faktiki çıxış yoxdur, gözləyən keyfiyyət yoxlaması və ya bağlı açıq proses var.
 
-### İstehsal sifarişləri: state keçidi et
+### Mərhələni başlat / dayandır / tamamla
 
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/close`
+**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/operations/{operation}/{start|pause|complete}`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Sifarişin mərhələsinin vəziyyətini dəyişir. `Idempotency-Key` məcburidir.
 
 **İcazə** · `manufacturing_orders.update`
 
@@ -410,166 +420,35 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
+    "order": "11111111-1111-4111-8111-111111111111",
+    "operation": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
   },
   "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
+  "body": {
+    "produced_quantity": "10",
+    "scrap_quantity": "0",
+    "quality_result": "passed",
+    "quality_note": null,
+    "note": null
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
+Bütün body sahələri opsionaldır; `quality_result` — `passed` və ya `failed`.
 
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
+**Response JSON · `200`** — sifariş cavabı.
 
-### İstehsal sifarişləri: state keçidi et
+**Xətalar** · `401`; `403`; `404` — mərhələ bu sifarişə aid deyil; `422` — sifariş və ya mərhələ uyğun vəziyyətdə deyil.
 
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/complete`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `manufacturing_orders.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
-
-### İstehsal sifarişləri: state keçidi et
-
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/confirm`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `manufacturing_orders.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
-
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
-
-### İstehsal sifarişləri: material sərf et
+### Material sərf et
 
 **Endpoint** · `POST /api/v1/manufacturing/orders/{order}/consume`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Açıq partiyaya material sərfi qeyd edir; materialı anbardan çıxarır.
 
 **İcazə** · `manufacturing_material_consumptions.create`
 
@@ -578,638 +457,79 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
+    "order": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
-    "material_id": "33333333-3333-4333-8333-333333333333",
-    "location_id": "33333333-3333-4333-8333-333333333333",
-    "lot_id": "33333333-3333-4333-8333-333333333333",
-    "quantity": 1,
-    "effective_at": "2026-09-22",
-    "allow_overconsumption": true
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
+    "batch_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "material_id": "55555555-5555-4555-8555-555555555555",
     "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
+    "lot_id": null,
+    "quantity": "20",
+    "effective_at": "2026-12-02T10:00:00+04:00",
+    "note": null,
+    "lock_version": 2
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
+`batch_id`, `material_id` (sifarişin material sətri), `stock_id`, `quantity` (>0) məcburidir; `lot_id`, `effective_at`, `note`, `fact_id`, `lock_version` opsionaldır.
 
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
+**Response JSON · `200`** — sifariş cavabı.
 
-### İstehsal sifarişləri: istehsal mərhələsini icra et
+**Xətalar** · `401`; `403`; `404`; `422` — sifariş icra vəziyyətində deyil, partiya açıq deyil və ya anbarda kifayət qədər qalıq yoxdur.
 
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/operations/{operation}/complete`
+### Digər icra əmrləri
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/{command}`
 
-**İcazə** · `manufacturing_orders.update`
+Hamısında `Idempotency-Key` məcburidir; body-də əlavə olaraq `note` (≤5000), `lock_version` və düzəliş üçün `fact_id` (əvəz olunan faktın ID-si) göndərilə bilər. Cavab sifariş cavabıdır. Bağlı və ya ləğv edilmiş sifarişdə yalnız `reopen`, `reopen-batch`, `reopen-fact`, `unlink-supply`, `correct-receipt` qəbul olunur.
 
-**Request JSON**
+| `command` | İcazə | Body (məcburi **qalın**) | Nə edir |
+| --- | --- | --- | --- |
+| `batch` | `manufacturing_orders.update` | `name` | Yeni icra partiyası açır. |
+| `return` | `manufacturing_material_consumptions.update` | **`consumption_id`**, **`quantity`** | Sərf olunmuş materialın bir hissəsini anbara qaytarır. |
+| `cost` | `manufacturing_cost_entries.update` | **`batch_id`**, **`kind`** (`labor`, `expense`), **`basis`** (`fixed`, `hour`, `piece`), **`quantity`**, **`rate`**, **`counter_account_id`**, `operation_id`, `employee_id`, `planned_output_id`, `source_reference` | Əmək və ya əlavə xərc qeyd edir. |
+| `declare` | `manufacturing_outputs.update` | **`batch_id`**, **`planned_output_id`**, **`stock_id`**, **`quantity`**, `lot_id`, `scrap_quantity`, `cost_share_percent` | Faktiki çıxışı qeyd edir. |
+| `inspect` | `manufacturing_quality_inspections.update` | **`inspection_id`**, **`accepted_quantity`**, **`results`** (array) | Keyfiyyət yoxlamasının nəticəsini yazır. |
+| `reinspect` | `manufacturing_quality_inspections.update` | **`inspection_id`** | Yoxlamanı təkrarlayır. |
+| `receive` | `manufacturing_outputs.update` | **`batch_id`**, `loss_cost` | Partiyanı bağlayır və qəbul olunmuş çıxışı anbara mədaxil edir. |
+| `reopen-batch` | `manufacturing_orders.update` | **`batch_id`** | Bağlı partiyanı yenidən açır. |
+| `operation` | `manufacturing_orders.update` | **`operation_id`**, **`action`** (`start`, `pause`, `complete`, `progress`), `quantity`, `quality_result`, `quality_note` | Mərhələ əməliyyatı (yuxarıdakı endpoint-in ümumi forması). |
+| `transfer` | `manufacturing_orders.update` | **`from_operation_id`**, **`to_operation_id`**, **`quantity`** | Hazır miqdarı növbəti mərhələyə ötürür. |
+| `supply` | `manufacturing_orders.update` | **`material_id`**, **`supply_order_id`**, **`planned_output_id`**, **`quantity`** | Materialı başqa istehsal sifarişinin çıxışı ilə təmin edir. |
+| `unlink-supply` | `manufacturing_orders.update` | **`supply_id`** | Təminat bağlantısını ayırır. |
+| `child` | `manufacturing_orders.create` | **`material_id`**, **`quantity`**, **`order.bom_id`**, **`order.name`**, `order.planned_quantity` | Material üçün alt istehsal sifarişi yaradır və bağlayır. |
+| `revise-material` | `manufacturing_orders.update` | **`material_id`**, **`quantity`**, `product_id`, `unit_id` | İcra zamanı material sətrini dəyişir. |
+| `reopen-fact` | `manufacturing_orders.update` + növə görə `manufacturing_material_consumptions`, `manufacturing_cost_entries` və ya `manufacturing_outputs` `.update` | **`kind`** (`consumption`, `cost`, `declaration`), **`fact_id`** | Qeyd olunmuş faktı düzəliş üçün açır. |
+
+**Request JSON** · `declare` nümunəsi
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "order": "22222222-2222-4222-8222-222222222222",
-    "operation": "22222222-2222-4222-8222-222222222222"
+    "order": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
-    "produced_quantity": 1,
-    "scrap_quantity": 1,
-    "quality_result": "passed",
-    "quality_note": "Nümunə dəyər",
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
+    "batch_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "planned_output_id": "88888888-8888-4888-8888-888888888888",
     "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
+    "quantity": "10",
+    "scrap_quantity": "0",
+    "lock_version": 3
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
+**Response JSON · `200`** — sifariş cavabı.
 
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
-
-### İstehsal sifarişləri: istehsal mərhələsini icra et
-
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/operations/{operation}/pause`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `manufacturing_orders.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222",
-    "operation": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "produced_quantity": 1,
-    "scrap_quantity": 1,
-    "quality_result": "passed",
-    "quality_note": "Nümunə dəyər",
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
-
-### İstehsal sifarişləri: istehsal mərhələsini icra et
-
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/operations/{operation}/start`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `manufacturing_orders.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222",
-    "operation": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "produced_quantity": 1,
-    "scrap_quantity": 1,
-    "quality_result": "passed",
-    "quality_note": "Nümunə dəyər",
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
-
-### İstehsal sifarişləri: hazır məhsul istehsal et
-
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/produce`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `manufacturing_outputs.create`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "product_id": "33333333-3333-4333-8333-333333333333",
-    "location_id": "33333333-3333-4333-8333-333333333333",
-    "lot_id": "33333333-3333-4333-8333-333333333333",
-    "quantity": 1,
-    "effective_at": "2026-09-22"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
-
-### İstehsal sifarişləri: state keçidi et
-
-**Endpoint** · `POST /api/v1/manufacturing/orders/{order}/start`
-
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
-
-**İcazə** · `manufacturing_orders.update`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · İstehsal lifecycle-ından asılı olaraq material sərfi, hazır məhsul qəbulu və valuation nəticəsi yarana bilər.
-
-### İstehsal sifarişləri: maya dəyəri sorğusunu icra et
-
-**Endpoint** · `GET /api/v1/manufacturing/reports/order-cost`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_reports.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {},
-  "query": {
-    "order_id": "33333333-3333-4333-8333-333333333333"
-  },
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İstehsal sifarişləri: maya dəyərini al
-
-**Endpoint** · `GET /api/v1/manufacturing/reports/order-cost/{order}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_reports.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İstehsal sifarişləri: icra gedişini al
-
-**Endpoint** · `GET /api/v1/manufacturing/reports/production-progress`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_reports.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {},
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İstehsal sifarişləri: izlənəbilənlik sorğusunu icra et
-
-**Endpoint** · `GET /api/v1/manufacturing/reports/traceability`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_reports.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {},
-  "query": {
-    "order_id": "33333333-3333-4333-8333-333333333333"
-  },
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### İstehsal sifarişləri: izlənəbilənlik məlumatını al
-
-**Endpoint** · `GET /api/v1/manufacturing/reports/traceability/{order}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `manufacturing_reports.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "order": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": null,
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "bom_id": "33333333-3333-4333-8333-333333333333",
-    "stock_id": "33333333-3333-4333-8333-333333333333",
-    "source_location_id": "33333333-3333-4333-8333-333333333333",
-    "destination_location_id": "33333333-3333-4333-8333-333333333333",
-    "planned_quantity": 1,
-    "planned_start_at": "2026-09-22T10:30:00+04:00",
-    "planned_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_start_at": "2026-09-22T10:30:00+04:00",
-    "actual_end_at": "2026-09-22T10:30:00+04:00",
-    "actual_material_cost": 1,
-    "closing_journal_entry_id": "33333333-3333-4333-8333-333333333333",
-    "bom_snapshot": {},
-    "routing_snapshot": {},
-    "lock_version": 1,
-    "note": "Sintetik nümunə məlumatı"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
+**Xətalar** · `401`; `403` — əsas və ya əlavə icazə yoxdur; `404`; `422` — yoxlama xətası, açar yoxdur, `lock_version` köhnədir və ya sifariş əmrə uyğun vəziyyətdə deyil.

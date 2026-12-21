@@ -5,36 +5,48 @@ title: Mağaza konfiqurasiyası
 
 # Mağaza konfiqurasiyası
 
-Mağaza konfiqurasiyası resursu onlayn mağaza modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Şirkətin onlayn mağazasının adı, ünvanı (`slug`), satış filialı, stok anbarı və görünüş parametrləri. Hər şirkətin bir mağazası olur.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant scope-u · route üzrə authorization qərarı
+Integration token · `store.manage` icazəsi · "Onlayn mağaza" modulu aktiv olmalıdır
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `id` | UUID | Qeydin unikal identifikatorudur. |
+| `id` | UUID | Mağazanın identifikatorudur. |
+| `slug` | string | Mağazanın public ünvanıdır (`/api/store/v1/{slug}`); kiçik hərf, rəqəm və `-`, 3–63 simvol, unikal. |
+| `name` | string | Mağazanın adıdır (maks. 160). |
+| `description` | string/null | Mağaza təsviri (maks. 2000). |
+| `logo` | string/null | Logo şəklinin URL-i. |
+| `banner` | string/null | Əsas banner şəklinin URL-i (`banners` siyahısının birincisi). |
+| `banners` | string[] | Banner şəkli URL-ləri (maks. 10, təkrarsız). |
+| `branch_id` | UUID | Mağaza sifarişlərinin və qiymətlərin götürüldüyü aktiv filial. |
+| `stock_id` | UUID | Mövcud miqdarın hesablandığı anbar. |
+| `out_of_stock_policy` | string | Stokda olmayan məhsul: `show_disabled` — göstərilir, amma alınmır; `hide` — gizlədilir. |
+| `stock_safety_buffer` | decimal | Mövcud miqdardan çıxılan ehtiyat miqdar. |
+| `active` | boolean | `false` olduqda public mağaza `404` qaytarır. |
+| `url` | string | Mağazanın public sayt ünvanıdır (yalnız response). |
+| `created_at` | datetime/null | Yaradılma vaxtı. |
+| `updated_at` | datetime/null | Son dəyişiklik vaxtı. |
 
 ## Endpointlər
 
-### Mağaza konfiqurasiyası qeydini oxu
+### Konfiqurasiyanı oxu
 
 **Endpoint** · `GET /api/v1/store/configuration`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Mağaza konfiqurasiyasını qaytarır; mağaza hələ qurulmayıbsa `data` `null` olur.
 
-**İcazə** · `store.manage` global permission
+**İcazə** · `store.manage`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {},
@@ -49,46 +61,65 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "id": "22222222-2222-4222-8222-222222222222"
+    "id": "11111111-1111-4111-8111-111111111111",
+    "slug": "numune-magaza",
+    "name": "Nümunə mağaza",
+    "description": "Sintetik nümunə təsviri",
+    "logo": "https://cdn.example.test/store/logo.png",
+    "banner": "https://cdn.example.test/store/banner-1.jpg",
+    "banners": [
+      "https://cdn.example.test/store/banner-1.jpg"
+    ],
+    "branch_id": "22222222-2222-4222-8222-222222222222",
+    "stock_id": "33333333-3333-4333-8333-333333333333",
+    "out_of_stock_policy": "show_disabled",
+    "stock_safety_buffer": "0.00000000",
+    "active": true,
+    "url": "https://store.example.test/numune-magaza",
+    "created_at": "2026-09-22T10:30:00+04:00",
+    "updated_at": "2026-09-22T10:30:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401/403` — giriş və icazə; `404` — modul aktiv deyil.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Mağaza konfiqurasiyası qeydini yenilə
+### Konfiqurasiyanı saxla
 
 **Endpoint** · `PUT /api/v1/store/configuration`
 
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+Mağazanı yaradır və ya mövcud konfiqurasiyanı yeniləyir.
 
-**İcazə** · `store.manage` global permission
+**İcazə** · `store.manage`
 
 **Request JSON**
 
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
     "slug": "numune-magaza",
-    "name": "Nümunə qeyd",
-    "description": "Sintetik nümunə məlumatı",
-    "logo": "Nümunə dəyər",
-    "banner": "Nümunə dəyər",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "name": "Nümunə mağaza",
+    "description": "Sintetik nümunə təsviri",
+    "logo": "https://cdn.example.test/store/logo.png",
+    "banners": [
+      "https://cdn.example.test/store/banner-1.jpg"
+    ],
+    "branch_id": "22222222-2222-4222-8222-222222222222",
     "stock_id": "33333333-3333-4333-8333-333333333333",
     "out_of_stock_policy": "show_disabled",
-    "stock_safety_buffer": 1,
+    "stock_safety_buffer": 0,
     "active": true
   }
 }
 ```
+
+Zorunlu: `slug`, `name`, `branch_id`, `stock_id`, `active`. Qalanları opsionaldır.
 
 **Response JSON · `200`**
 
@@ -97,21 +128,25 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
   "status": "success",
   "message": "Store konfiqurasiyası yadda saxlanıldı.",
   "data": {
-    "name": "Nümunə qeyd",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
+    "id": "11111111-1111-4111-8111-111111111111",
     "slug": "numune-magaza",
-    "description": "Sintetik nümunə məlumatı",
-    "logo": "Nümunə dəyər",
-    "banner": "Nümunə dəyər",
+    "name": "Nümunə mağaza",
+    "description": "Sintetik nümunə təsviri",
+    "logo": "https://cdn.example.test/store/logo.png",
+    "banner": "https://cdn.example.test/store/banner-1.jpg",
+    "banners": [
+      "https://cdn.example.test/store/banner-1.jpg"
+    ],
+    "branch_id": "22222222-2222-4222-8222-222222222222",
     "stock_id": "33333333-3333-4333-8333-333333333333",
     "out_of_stock_policy": "show_disabled",
-    "stock_safety_buffer": 1,
-    "active": true
+    "stock_safety_buffer": "0.00000000",
+    "active": true,
+    "url": "https://store.example.test/numune-magaza",
+    "created_at": "2026-09-22T10:30:00+04:00",
+    "updated_at": "2026-09-22T11:00:00+04:00"
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Mağaza konfiqurasiyası konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
+**Xətalar** · `401/403` — giriş və icazə; `404` — modul aktiv deyil; `422` — validation, `slug` başqa mağazada istifadə olunur, filial aktiv deyil və ya anbar tapılmır.

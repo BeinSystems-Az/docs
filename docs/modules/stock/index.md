@@ -16,10 +16,9 @@ Bu modulun API resursları aşağıdadır. Endpoint kontraktı üçün resurs s�
 | [Yerdəyişmələr](./resources/transfers) | `internal_transfer` tipli anbar yerdəyişmələrinin API-si. |
 | [Silinmələr](./resources/scrap) | `scrap` tipli anbar silinmələrinin API-si. |
 | [İnventarizasiyalar](./resources/inventory) | `inventory_adjustment` tipli inventarizasiya sənədlərinin API-si. |
-| [Anbar qalığı](../reports/resources/stock-report) | Stok qalığı hesabatı üçün API. |
+| [Anbar qalığı](../reports/resources/stock-report) | Anbar, məhsul və lot üzrə qalıq və hərəkət hesabatları. |
 | [Stok sifariş qaydaları](./resources/stock-reorder-rules) | Anbar və məhsul üzrə minimum və hədəf qalıq hədlərini saxlayır. |
-| [Stok tamamlanması](./resources/stock-replenishment) | Stok tamamlanması təklifləri və əməliyyatları üçün API. |
-| [Anbarlar](./resources/stock) | Anbar məlumat və əməliyyatlarını idarə edir. |
-| [Lokasiyalar](./resources/stock-location) | Anbar lokasiyalarını idarə edir. |
-| [Lot və seriyalar](./resources/stock-lot) | Məhsulun lot və seriya izlənməsini idarə edir. |
+| [Stok tamamlanması](./resources/stock-replenishment) | Sifariş qaydalarına görə alış təklifi hesablayır və qaralama alış sifarişləri yaradır. |
+| [Anbarlar](./resources/stock) | Anbarlar və onların alt anbarları (zona, rəf). |
+| [Lot və seriyalar](./resources/stock-lot) | Lot və seriya nömrələri, son istifadə tarixləri. |
 | [Məhsul təchizatçıları](./resources/product-suppliers) | Məhsul üzrə təchizatçı və alış şərtlərini saxlayır. |

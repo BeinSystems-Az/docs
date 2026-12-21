@@ -5,33 +5,24 @@ title: Maliyyə uzlaşdırması
 
 # Maliyyə uzlaşdırması
 
-Maliyyə uzlaşdırması resursu mühasibatlıq və maliyyə modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Açıq jurnal sətirlərini göstərir, onları bir-biri ilə uzlaşdırır və tərəfdaş qalıqlarını qaytarır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `finance`
+Integration token · `finance`
 :::
 
-## Həyat dövrü
+## Parametrlər
 
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
-
-## Field-lər
-
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
-| --- | --- | --- |
-| `debit_item_id` | UUID | Qeydi əlaqəli “debit item” resursuna bağlayır. |
-| `credit_item_id` | UUID | Qeydi əlaqəli “credit item” resursuna bağlayır. |
-| `amount` | number | Əməliyyatın pul məbləğidir. |
+- `GET /open-items`: `partner_id`, `account_id` (UUID), `debt_type` (`all`, `receivable`, `payable`).
+- `POST /reconciliations`: `debit_item_id`, `credit_item_id` (jurnal sətri UUID-ləri, tələb olunur), `amount` (min. 0.0001, tələb olunur).
 
 ## Endpointlər
 
-### Maliyyə uzlaşdırması: açıq sətirləri al
+### Açıq sətirləri al
 
 **Endpoint** · `GET /api/v1/finance/open-items`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Təsdiqlənmiş yazılışlardakı tam bağlanmamış (`amount_residual > 0`) jurnal sətirlərini tarixə görə qaytarır. İç-içə `entry`, `account`, `partner`, `currency` obyektləri qısaldılıb.
 
 **İcazə** · `finance.read`
 
@@ -40,13 +31,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "account_id": "33333333-3333-4333-8333-333333333333",
-    "debt_type": "all"
+    "partner_id": "22222222-2222-4222-8222-222222222222",
+    "account_id": null,
+    "debt_type": "receivable"
   },
   "body": {}
 }
@@ -58,23 +49,55 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 {
   "status": "success",
   "message": "Açıq qalıqlar uğurla siyahılandı.",
-  "data": {
-    "partner_id": "33333333-3333-4333-8333-333333333333",
-    "account_id": "33333333-3333-4333-8333-333333333333",
-    "debt_type": "all"
-  }
+  "data": [
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "entry_id": "66666666-6666-4666-8666-666666666666",
+      "account_id": "99999999-9999-4999-8999-999999999999",
+      "partner_id": "22222222-2222-4222-8222-222222222222",
+      "commercial_partner_id": "22222222-2222-4222-8222-222222222222",
+      "product_id": null,
+      "name": "SR-0001",
+      "debit": "1000.0000",
+      "credit": "0.0000",
+      "currency_id": "44444444-4444-4444-8444-444444444444",
+      "amount_currency": "1000.0000",
+      "due_date": null,
+      "amount_residual": "800.0000",
+      "matching_status": "partial",
+      "is_reconciled": false,
+      "entry": {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "name": "SR-0001",
+        "date": "2026-12-21T00:00:00+04:00",
+        "state": "posted"
+      },
+      "account": {
+        "id": "99999999-9999-4999-8999-999999999999",
+        "code": "211",
+        "name": "Alıcılarla hesablaşmalar"
+      },
+      "partner": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "name": "Nümunə MMC"
+      },
+      "currency": {
+        "id": "44444444-4444-4444-8444-444444444444",
+        "code": "AZN",
+        "name": "Azərbaycan manatı"
+      }
+    }
+  ]
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Maliyyə uzlaşdırması: tərəfdaş qalıqlarını al
+### Tərəfdaş qalıqlarını al
 
 **Endpoint** · `GET /api/v1/finance/partner-balances`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Hər tərəfdaş üzrə açıq qalığı, ondan debitor (`receivable_amount`) və kreditor (`payable_amount`) hissəsini qaytarır. Parametr qəbul etmir.
 
 **İcazə** · `finance.read`
 
@@ -83,7 +106,7 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {},
@@ -97,21 +120,25 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 {
   "status": "success",
   "message": "Tərəfdaş qalıqları uğurla siyahılandı.",
-  "data": {
-    "id": "22222222-2222-4222-8222-222222222222"
-  }
+  "data": [
+    {
+      "partner_id": "22222222-2222-4222-8222-222222222222",
+      "residual_amount": "800.0000",
+      "receivable_amount": "800.0000",
+      "payable_amount": "0.0000",
+      "configured_payable_amount": "0.0000"
+    }
+  ]
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Maliyyə uzlaşdırması: uzlaşdır
+### Sətirləri uzlaşdır
 
 **Endpoint** · `POST /api/v1/finance/reconciliations`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Debet və kredit açıq sətirlərini verilən məbləğ qədər bir-birinə bağlayır (məs. faktura ilə ödənişi).
 
 **İcazə** · `finance.update`
 
@@ -120,14 +147,15 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "debit_item_id": "33333333-3333-4333-8333-333333333333",
-    "credit_item_id": "33333333-3333-4333-8333-333333333333",
-    "amount": 1
+    "debit_item_id": "55555555-5555-4555-8555-555555555555",
+    "credit_item_id": "66666666-6666-4666-8666-666666666666",
+    "amount": "200.00"
   }
 }
 ```
@@ -138,23 +166,17 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 {
   "status": "success",
   "message": "Qalıqlar uğurla üzləşdirildi.",
-  "data": {
-    "debit_item_id": "33333333-3333-4333-8333-333333333333",
-    "credit_item_id": "33333333-3333-4333-8333-333333333333",
-    "amount": 1
-  }
+  "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Maliyyə uzlaşdırması konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
-
-### Maliyyə uzlaşdırması: uzlaşdırmanı geri al
+### Uzlaşdırmanı geri al
 
 **Endpoint** · `DELETE /api/v1/finance/reconciliations/{id}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Uzlaşdırmanı silir və hər iki sətrin açıq qalığını bərpa edir. `id` — uzlaşdırma qeydinin ID-si.
 
 **İcazə** · `finance.delete`
 
@@ -163,10 +185,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "id": "22222222-2222-4222-8222-222222222222"
+    "id": "33333333-3333-4333-8333-333333333333"
   },
   "query": {},
   "body": {}
@@ -183,7 +206,5 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Maliyyə uzlaşdırması konfiqurasiyası və ya qeydi dəyişir; bu əməliyyat üçün ayrıca stok və jurnal təsiri controller kontraktında göstərilmir.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 

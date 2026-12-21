@@ -5,58 +5,58 @@ title: Birbaşa xərclər
 
 # Birbaşa xərclər
 
-Birbaşa xərclər resursu mühasibatlıq və maliyyə modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Fakturasız xərcləri (icarə, kommunal və s.) xərc kateqoriyası, pul hesabı və məbləğ sətirləri ilə uçota alır.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `direct_expenses`
+Integration token · `direct_expenses`
 :::
-
-## Həyat dövrü
-
-Mövcud state və icazəli keçidlər operation request-ində və backend domain qaydalarında yoxlanılır; keçidin stok və jurnal təsiri aşağıdakı endpoint blokunda ayrıca göstərilir.
-
-
-| State | Mənası | Sistem təsiri |
-| --- | --- | --- |
-| `user_id` | UUID | Sənədi yaradan User hesabı; sistem tərəfindən təyin olunur və dəyişmir. |
-| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si; açıq seçilə, dəyişdirilə və təmizlənə bilər. |
-| `draft` | Qaralama | Redaktə edilə bilər; post edilmiş əməliyyat nəticəsi yoxdur. |
-| `posted` | Post edilib | Əməliyyat yekunlaşıb; moduldan asılı olaraq stok, baş kitab, vergi və ya borc nəticəsi yaranır. |
-| `cancelled` | Ləğv edilib | Əməliyyat dayandırılıb; əvvəl yaranmış nəticələr domain qaydasına görə revers edilir. |
-| `reversed` | Revers edilib | Əvvəlki post edilmiş nəticə əks jurnal və ya hərəkətlə geri çevrilib. |
 
 ## Field-lər
 
-**Sənəd identifikasiyası.** `user_id` dəyişməyən yaradan User hesabıdır; `owner_id` dəyişdirilə və boş saxlanıla bilən cavabdeh Employee qeydidir. İstifadəçi ilə yaradılan sənəddə ilkin cavabdeh həmin istifadəçiyə bağlı aktiv əməkdaş olur. İnteqrasiya və fon əməliyyatında cavabdeh açıq seçilməyibsə boş qalır. İstifadəçi əməkdaş qeydinə bağlı deyilsə əl ilə sənəd yarada bilmir.
-
-
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `branch_id` | UUID | Əməliyyatın aid olduğu filialı müəyyən edir. |
-| `project_id` | UUID | Qeydi əlaqəli “project” resursuna bağlayır. |
-| `wallet_id` | UUID | Qeydi əlaqəli “wallet” resursuna bağlayır. |
-| `currency_id` | UUID | Sənədin məbləğlərinin hesablandığı valyutanı seçir. |
-| `date` | date/null | Əməliyyatın biznes tarixidir. |
-| `description` | string/null | Qeyd haqqında əlavə izahdır. |
-| `state` | enum/string | Resursun cari lifecycle vəziyyətidir. |
-| `amount_total` | number | Serverin hesabladığı pul və ya yekun göstəricidir. |
-| `landed_cost_target_receipt_id` | UUID | Qeydi əlaqəli “landed cost target receipt” resursuna bağlayır. |
-| `landed_cost_allocation_method` | enum/string | Resursun “landed cost allocation method” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `items` | array/object | Sənədin məhsul, hesab və ya əməliyyat sətirləridir. |
-| `items[].expense_category_id` | UUID | Qeydi əlaqəli “expense category” resursuna bağlayır. |
-| `items[].amount` | number | Əməliyyatın pul məbləğidir. |
-| `items[].description` | array field | Qeyd haqqında əlavə izahdır. |
+| `id` | UUID | Xərc sənədinin ID-si. |
+| `funding_source` | `wallet` \| `accountable` | Xərcin mənbəyi: pul hesabı və ya hesabatlı şəxs. Default `wallet`. |
+| `wallet_id` | UUID | `funding_source=wallet` olanda tələb olunur. |
+| `accountable_partner_id` | UUID | `funding_source=accountable` olanda tələb olunur — xərci çəkən hesabatlı şəxs. |
+| `items[]` | array | Xərc sətirləri (min. 1): `expense_category_id` (UUID, tələb olunur), `amount` (> 0, tələb olunur), `description` (maks. 1000), yeniləmədə mövcud sətir üçün `id`. |
+| `expense_category_id`, `amount` | UUID, decimal | Tək sətirli xərc üçün `items` əvəzinə qısa forma; ikisi birlikdə göndərilir. Tək sətirli sənədin cavabında `expense_category_id` `{value, label}` obyekti kimi qaytarılır. |
+| `date` | date/null | Xərc tarixi. |
+| `currency_id` | UUID/null | Valyuta. |
+| `description` | string/null | Açıqlama (maks. 1000). |
+| `branch_id`, `project_id` | UUID/null | Filial və layihə. |
+| `landed_cost_allocation_id` | UUID/null | Xərc maya dəyərinə bölüşdürüləcəksə həmin bölgü sənədi. |
+| `amount_total` | decimal string, yalnız oxunur | Sətirlərin cəmi. |
+| `state` | `draft` \| `posted` \| `cancelled`, yalnız oxunur | Vəziyyət; state endpoint-i ilə dəyişir. |
+| `payment_status`, `paid_amount`, `remaining_amount` | yalnız oxunur | Ödəniş vəziyyəti (`draft`, `unpaid`, `partial`, `paid`, …) və qalan məbləğ. |
+| `*_name` | string, yalnız oxunur | Bağlı qeydlərin adları: `wallet_name`, `currency_name`, `project_name`, `accountable_partner_name`, `branch_name`. |
+| `ledger_items` | array, yalnız oxunur | Detal cavabında xərcin uçot sətirləri. |
+
+## Vəziyyətlər
+
+| State | Məna | Davranış |
+| --- | --- | --- |
+| `draft` | Qaralama | Redaktə və silmə mümkündür; uçot nəticəsi yoxdur. |
+| `posted` | Təsdiqlənib | Sənəd yekunlaşıb və uçot nəticəsi yaranıb. |
+| `cancelled` | Ləğv edilib | Təsdiqlənmiş sənədin nəticəsi əks yazılışla geri qaytarılıb. |
+
+`posted` olanda xərc uçota düşür. Təsdiqlənmiş xərc redaktə edilə bilər; nəticəsi yenidən hesablanır.
+
+## Siyahı parametrləri
+
+- `date_from`, `date_to` (`Y-m-d`), `state`, `branch_id`, `currency_id`, `wallet_id`, `accountable_partner_id` — birbaşa query parametrləri.
+- `filter[date]`, `filter[state]`, `filter[owner_id]`, `filter[payment_status]` — filtr.
+- `sort` — `payment_status`, `paid_amount`, `remaining_amount` üzrə də sıralamaq olar (məs. `sort=-remaining_amount`).
+- `archive_view` — `current` (default), `archived`, `all`.
+- `page`, `per_page` — səhifələmə. `meta.totals` `amount_total` cəmini verir.
 
 ## Endpointlər
 
-### Birbaşa xərclər siyahısını al
+### Xərcləri siyahıla
 
 **Endpoint** · `GET /api/v1/direct-expenses`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Birbaşa xərc sənədlərini qaytarır.
 
 **İcazə** · `direct_expenses.read`
 
@@ -65,10 +65,14 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
-  "query": {},
+  "query": {
+    "date_from": "2026-12-01",
+    "date_to": "2026-12-31",
+    "state": "posted"
+  },
   "body": {}
 }
 ```
@@ -81,21 +85,34 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": "Xərclər uğurla siyahılandı.",
   "data": [
     {
-      "name": "Nümunə qeyd",
-      "state": "draft",
-      "branch_id": "44444444-4444-4444-8444-444444444444",
-      "date": "2026-09-22",
-      "currency_id": "33333333-3333-4333-8333-333333333333",
-      "amount_total": 1,
-      "project_id": "33333333-3333-4333-8333-333333333333",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "EXP-0001",
+      "branch_id": "88888888-8888-4888-8888-888888888888",
+      "project_id": null,
       "wallet_id": "33333333-3333-4333-8333-333333333333",
-      "description": "Sintetik nümunə məlumatı",
-      "landed_cost_target_receipt_id": "33333333-3333-4333-8333-333333333333"
+      "currency_id": "44444444-4444-4444-8444-444444444444",
+      "date": "2026-12-21T00:00:00+04:00",
+      "description": "Ofis icarəsi",
+      "state": "draft",
+      "amount_total": "800.0000",
+      "funding_source": "wallet",
+      "accountable_partner_id": null,
+      "accountable_account_id": null,
+      "landed_cost_allocation_id": null,
+      "archived_at": null,
+      "created_at": "2026-12-21T00:00:00+04:00",
+      "updated_at": "2026-12-21T00:00:00+04:00",
+      "wallet_name": "Əsas kassa",
+      "currency_name": "Azərbaycan manatı",
+      "branch_name": "Mərkəz",
+      "payment_status": "draft",
+      "paid_amount": "0.0000",
+      "remaining_amount": "800.0000"
     }
   ],
   "links": {
-    "first": "https://erp.example.test/api/v1/resource?page=1",
-    "last": "https://erp.example.test/api/v1/resource?page=1",
+    "first": "https://erp.example.test/api/v1/...?page=1",
+    "last": "https://erp.example.test/api/v1/...?page=1",
     "prev": null,
     "next": null
   },
@@ -103,22 +120,27 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
     "current_page": 1,
     "from": 1,
     "last_page": 1,
+    "path": "https://erp.example.test/api/v1/...",
     "per_page": 20,
     "to": 1,
-    "total": 1
+    "total": 1,
+    "totals": {
+      "values": {
+        "amount_total": "800.0000"
+      },
+      "by_currency": []
+    }
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Birbaşa xərclər qeydi yarat
+### Xərc yarat
 
 **Endpoint** · `POST /api/v1/direct-expenses`
 
-Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradır.
+Qaralama vəziyyətində xərc sənədi yaradır.
 
 **İcazə** · `direct_expenses.create`
 
@@ -127,24 +149,20 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "project_id": "33333333-3333-4333-8333-333333333333",
     "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "description": "Sintetik nümunə məlumatı",
-    "landed_cost_target_receipt_id": "33333333-3333-4333-8333-333333333333",
-    "landed_cost_allocation_method": "equal",
+    "date": "2026-12-21",
+    "description": "Ofis icarəsi",
     "items": [
       {
-        "expense_category_id": "33333333-3333-4333-8333-333333333333",
-        "amount": 1,
-        "description": "Sintetik nümunə məlumatı"
+        "expense_category_id": "55555555-5555-4555-8555-555555555555",
+        "amount": "800.00",
+        "description": "Dekabr icarəsi"
       }
     ]
   }
@@ -158,37 +176,333 @@ Sorğudakı məlumatla yeni qeyd və ya resursa aid domain əməliyyatı yaradı
   "status": "success",
   "message": "Xərc yaradıldı.",
   "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "project_id": "33333333-3333-4333-8333-333333333333",
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "EXP-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "project_id": null,
     "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "description": "Sintetik nümunə məlumatı",
-    "landed_cost_target_receipt_id": "33333333-3333-4333-8333-333333333333",
-    "landed_cost_allocation_method": "equal",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "date": "2026-12-21T00:00:00+04:00",
+    "description": "Ofis icarəsi",
+    "state": "draft",
+    "amount_total": "800.0000",
+    "funding_source": "wallet",
+    "accountable_partner_id": null,
+    "accountable_account_id": null,
+    "landed_cost_allocation_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "wallet_name": "Əsas kassa",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "payment_status": "draft",
+    "paid_amount": "0.0000",
+    "remaining_amount": "800.0000",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
     "items": [
       {
-        "expense_category_id": "33333333-3333-4333-8333-333333333333",
-        "amount": 1,
-        "description": "Sintetik nümunə məlumatı"
+        "id": "66666666-6666-4666-8666-666666666666",
+        "direct_expense_id": "11111111-1111-4111-8111-111111111111",
+        "expense_category_id": "55555555-5555-4555-8555-555555555555",
+        "amount": "800.0000",
+        "description": "Dekabr icarəsi"
+      }
+    ],
+    "expense_category_id": {
+      "value": "55555555-5555-4555-8555-555555555555",
+      "label": "İcarə xərcləri"
+    },
+    "amount": "800.0000",
+    "ledger_items": [],
+    "is_archived": false,
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Xərci oxu
+
+**Endpoint** · `GET /api/v1/direct-expenses/{direct_expense}`
+
+Bir xərc sənədini sətirləri ilə qaytarır.
+
+**İcazə** · `direct_expenses.read`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
+  },
+  "path": {
+    "direct_expense": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {}
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Xərc uğurla gətirildi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "EXP-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "project_id": null,
+    "wallet_id": "33333333-3333-4333-8333-333333333333",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "date": "2026-12-21T00:00:00+04:00",
+    "description": "Ofis icarəsi",
+    "state": "draft",
+    "amount_total": "800.0000",
+    "funding_source": "wallet",
+    "accountable_partner_id": null,
+    "accountable_account_id": null,
+    "landed_cost_allocation_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "wallet_name": "Əsas kassa",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "payment_status": "draft",
+    "paid_amount": "0.0000",
+    "remaining_amount": "800.0000",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
+    "items": [
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "direct_expense_id": "11111111-1111-4111-8111-111111111111",
+        "expense_category_id": "55555555-5555-4555-8555-555555555555",
+        "amount": "800.0000",
+        "description": "Dekabr icarəsi"
+      }
+    ],
+    "expense_category_id": {
+      "value": "55555555-5555-4555-8555-555555555555",
+      "label": "İcarə xərcləri"
+    },
+    "amount": "800.0000",
+    "ledger_items": [],
+    "is_archived": false,
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır.
+
+### Xərci yenilə
+
+**Endpoint** · `PATCH|PUT /api/v1/direct-expenses/{direct_expense}`
+
+Xərc sənədini yeniləyir; göndərilən `items` sətirləri əvəz edir.
+
+**İcazə** · `direct_expenses.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "direct_expense": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "wallet_id": "33333333-3333-4333-8333-333333333333",
+    "date": "2026-12-21",
+    "description": "Ofis icarəsi",
+    "items": [
+      {
+        "expense_category_id": "55555555-5555-4555-8555-555555555555",
+        "amount": "800.00",
+        "description": "Dekabr icarəsi"
       }
     ]
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `422` — request field və ya domain validation-u keçmir.
+**Response JSON · `200`**
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+```json
+{
+  "status": "success",
+  "message": "Xərc yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "EXP-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "project_id": null,
+    "wallet_id": "33333333-3333-4333-8333-333333333333",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "date": "2026-12-21T00:00:00+04:00",
+    "description": "Ofis icarəsi",
+    "state": "draft",
+    "amount_total": "800.0000",
+    "funding_source": "wallet",
+    "accountable_partner_id": null,
+    "accountable_account_id": null,
+    "landed_cost_allocation_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "wallet_name": "Əsas kassa",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "payment_status": "draft",
+    "paid_amount": "0.0000",
+    "remaining_amount": "800.0000",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
+    "items": [
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "direct_expense_id": "11111111-1111-4111-8111-111111111111",
+        "expense_category_id": "55555555-5555-4555-8555-555555555555",
+        "amount": "800.0000",
+        "description": "Dekabr icarəsi"
+      }
+    ],
+    "expense_category_id": {
+      "value": "55555555-5555-4555-8555-555555555555",
+      "label": "İcarə xərcləri"
+    },
+    "amount": "800.0000",
+    "ledger_items": [],
+    "is_archived": false,
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
+  }
+}
+```
 
-### Birbaşa xərclər qeydini sil
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
+
+### Xərcin vəziyyətini dəyiş
+
+**Endpoint** · `PATCH /api/v1/direct-expenses/{expense}/state`
+
+`draft` → `posted` təsdiqləyir; `posted` → `cancelled` (və ya `reversed`) ləğv edir, `date` göndərilsə əks yazılış həmin tarixlə olur; `draft` qaralamaya qaytarır.
+
+**İcazə** · `posted` üçün `direct_expenses.confirm`; `cancelled` / `reversed` / `draft` üçün `direct_expenses.cancel`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "expense": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "state": "posted",
+    "date": null
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": "Xərcin vəziyyəti yeniləndi.",
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "EXP-0001",
+    "branch_id": "88888888-8888-4888-8888-888888888888",
+    "project_id": null,
+    "wallet_id": "33333333-3333-4333-8333-333333333333",
+    "currency_id": "44444444-4444-4444-8444-444444444444",
+    "date": "2026-12-21T00:00:00+04:00",
+    "description": "Ofis icarəsi",
+    "state": "posted",
+    "amount_total": "800.0000",
+    "funding_source": "wallet",
+    "accountable_partner_id": null,
+    "accountable_account_id": null,
+    "landed_cost_allocation_id": null,
+    "archived_at": null,
+    "created_at": "2026-12-21T00:00:00+04:00",
+    "updated_at": "2026-12-21T00:00:00+04:00",
+    "wallet_name": "Əsas kassa",
+    "currency_name": "Azərbaycan manatı",
+    "branch_name": "Mərkəz",
+    "payment_status": "draft",
+    "paid_amount": "0.0000",
+    "remaining_amount": "800.0000",
+    "currency_code": "AZN",
+    "currency_symbol": "₼",
+    "currency_decimal_places": 2,
+    "items": [
+      {
+        "id": "66666666-6666-4666-8666-666666666666",
+        "direct_expense_id": "11111111-1111-4111-8111-111111111111",
+        "expense_category_id": "55555555-5555-4555-8555-555555555555",
+        "amount": "800.0000",
+        "description": "Dekabr icarəsi"
+      }
+    ],
+    "expense_category_id": {
+      "value": "55555555-5555-4555-8555-555555555555",
+      "label": "İcarə xərcləri"
+    },
+    "amount": "800.0000",
+    "ledger_items": [],
+    "is_archived": false,
+    "user_id": "77777777-7777-4777-8777-777777777777",
+    "owner_id": null,
+    "department_id": null,
+    "department_name": null,
+    "created_by_name": "integration",
+    "owner_name": null
+  }
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — keçid bu vəziyyətdən mümkün deyil.
+
+### Xərci sil
 
 **Endpoint** · `DELETE /api/v1/direct-expenses/{direct_expense}`
 
-Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivləşdirir və ya silir.
+Xərc sənədini və onun uçot nəticəsini silir.
 
 **İcazə** · `direct_expenses.delete`
 
@@ -197,10 +511,11 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "direct_expense": "22222222-2222-4222-8222-222222222222"
+    "direct_expense": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {}
@@ -217,64 +532,13 @@ Qeydi backend-in silmə və bağlı məlumat məhdudiyyətlərinə uyğun arxivl
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+### Xərci arxivlə və ya arxivdən çıxar
 
-### Birbaşa xərclər qeydini oxu
+**Endpoint** · `PATCH /api/v1/direct-expenses/{record}/archive`
 
-**Endpoint** · `GET /api/v1/direct-expenses/{direct_expense}`
-
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
-
-**İcazə** · `direct_expenses.read`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "direct_expense": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {}
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Xərc uğurla gətirildi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "project_id": "33333333-3333-4333-8333-333333333333",
-    "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "description": "Sintetik nümunə məlumatı",
-    "landed_cost_target_receipt_id": "33333333-3333-4333-8333-333333333333",
-    "landed_cost_allocation_method": "equal"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
-
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Birbaşa xərclər qeydini yenilə
-
-**Endpoint** · `PATCH|PUT /api/v1/direct-expenses/{direct_expense}`
-
-Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uyğun yeniləyir.
+`archived: true` qeydi arxivə göndərir, `false` geri qaytarır. Arxivdəki qeydlər siyahıda yalnız `archive_view=archived` və ya `all` ilə görünür.
 
 **İcazə** · `direct_expenses.update`
 
@@ -283,28 +547,15 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
-    "direct_expense": "22222222-2222-4222-8222-222222222222"
+    "record": "11111111-1111-4111-8111-111111111111"
   },
   "query": {},
   "body": {
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "project_id": "33333333-3333-4333-8333-333333333333",
-    "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "date": "2026-09-22",
-    "description": "Sintetik nümunə məlumatı",
-    "landed_cost_target_receipt_id": "33333333-3333-4333-8333-333333333333",
-    "landed_cost_allocation_method": "equal",
-    "items": [
-      {
-        "expense_category_id": "33333333-3333-4333-8333-333333333333",
-        "amount": 1,
-        "description": "Sintetik nümunə məlumatı"
-      }
-    ]
+    "archived": true
   }
 }
 ```
@@ -314,83 +565,10 @@ Mövcud qeydin göndərilən sahələrini validation və domain qaydalarına uy�
 ```json
 {
   "status": "success",
-  "message": "Xərc yeniləndi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "project_id": "33333333-3333-4333-8333-333333333333",
-    "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "description": "Sintetik nümunə məlumatı",
-    "landed_cost_target_receipt_id": "33333333-3333-4333-8333-333333333333",
-    "landed_cost_allocation_method": "equal",
-    "items": [
-      {
-        "expense_category_id": "33333333-3333-4333-8333-333333333333",
-        "amount": 1,
-        "description": "Sintetik nümunə məlumatı"
-      }
-    ]
-  }
+  "message": null,
+  "data": null
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
-
-### Birbaşa xərclər state-ni dəyiş
-
-**Endpoint** · `PATCH /api/v1/direct-expenses/{expense}/state`
-
-Resursun lifecycle vəziyyətini backend keçid qaydalarına uyğun dəyişir.
-
-**İcazə** · `direct_expenses.__document_transition__`
-
-**Request JSON**
-
-```json
-{
-  "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
-  },
-  "path": {
-    "expense": "22222222-2222-4222-8222-222222222222"
-  },
-  "query": {},
-  "body": {
-    "state": "posted",
-    "date": "2026-09-22"
-  }
-}
-```
-
-**Response JSON · `200`**
-
-```json
-{
-  "status": "success",
-  "message": "Xərcin vəziyyəti yeniləndi.",
-  "data": {
-    "name": "Nümunə qeyd",
-    "state": "draft",
-    "branch_id": "44444444-4444-4444-8444-444444444444",
-    "date": "2026-09-22",
-    "currency_id": "33333333-3333-4333-8333-333333333333",
-    "amount_total": 1,
-    "project_id": "33333333-3333-4333-8333-333333333333",
-    "wallet_id": "33333333-3333-4333-8333-333333333333",
-    "description": "Sintetik nümunə məlumatı",
-    "landed_cost_target_receipt_id": "33333333-3333-4333-8333-333333333333",
-    "landed_cost_allocation_method": "equal"
-  }
-}
-```
-
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır; `422` — request field və ya domain validation-u keçmir; `409/422` — cari state və ya bağlı əməliyyat keçidi bloklayır.
-
-**Biznes təsiri** · Draft dəyişiklik yalnız sənədi yeniləyir; post/cancel keçidi baş kitab, borc və ya aktiv nəticəsi yarada və revers edə bilər.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 

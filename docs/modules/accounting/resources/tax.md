@@ -5,47 +5,54 @@ title: Vergilər
 
 # Vergilər
 
-Vergilər resursu mühasibatlıq və maliyyə modulunda aid olduğu məlumat və əməliyyatları idarə edir.
+Vergilər lokalizasiya paketinin təqdim etdiyi vergi təriflərini (ƏDV, aksiz və s.) göstərir. Sənəd sətirlərində vergi seçmək üçün ID-lər buradan götürülür.
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · tenant və filial scope-u · `taxes`
+Integration token · `taxes.read/update`
 :::
 
 ## Field-lər
 
-Bu cədvəl request kontraktını əvəz etmir; resursda istifadə olunan field-lərin biznes mənasını bir dəfə göstərir.
-
-| Field | Tip | Məna və istifadə |
+| Field | Tip | Məna |
 | --- | --- | --- |
-| `name` | string/null | İstifadəçiyə görünən addır. |
-| `package_code` | string/null | Əlaqəli qeydin response-da göstərilən kodudur. |
-| `package_version` | number | Resursun “package version” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `effective_from` | datetime/null | Resursun “effective from” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `effective_to` | datetime/null | Resursun “effective to” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `is_statutory` | boolean | Resursun “is statutory” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `active` | boolean | Qeydin seçimlərdə və yeni əməliyyatlarda aktiv olub-olmadığını göstərir. |
-| `code` | string/null | Axtarış və inteqrasiya üçün sabit qısa koddur. |
-| `scheme` | string/null | Resursun “scheme” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `treatment` | string/null | Resursun “treatment” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `calculation_method` | string/null | Resursun “calculation method” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `rate` | number | Resursun “rate” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `impact` | string/null | Resursun “impact” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `usage` | enum/string | Resursun “usage” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `selection_group` | string/null | Resursun “selection group” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `applicability` | string/null | Resursun “applicability” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `sequence` | number | Siyahıda emal və görünmə ardıcıllığını müəyyən edir. |
-| `base_mode` | string/null | Resursun “base mode” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
-| `reporting_code` | string/null | Əlaqəli qeydin response-da göstərilən kodudur. |
-| `posting_account_id` | UUID | Qeydi əlaqəli “posting account” resursuna bağlayır. |
-| `label` | string/null | Resursun “label” məlumatını saxlayır və uyğun əməliyyatlarda istifadə olunur. |
+| `id` | UUID | Verginin ID-si; sənəd sətirlərində vergi seçmək üçün istifadə olunur. |
+| `code` | string | Paket daxilində sabit vergi kodu. |
+| `name`, `label` | string | Verginin adı və göstərmə mətni. |
+| `active` | boolean | Siyahıda yalnız aktiv vergilər qaytarılır. |
+| `scheme` | enum | `vat`, `gst`, `sales_tax`, `excise`, `withholding`, `turnover_tax`, `other`. |
+| `treatment` | enum | `standard`, `reduced`, `zero_rated`, `exempt`, `out_of_scope`, `reverse_charge`. |
+| `calculation_method` | enum | `percentage`, `fixed`, `none`. |
+| `rate` | decimal string/null | Vergi dərəcəsi (faiz və ya sabit məbləğ). |
+| `impact` | enum | Məbləğə təsiri: `add` (üstünə gəlir), `included` (qiymətə daxildir), `withhold` (tutulur), `report_only` (yalnız hesabat). |
+| `usage` | enum | `document` — sənəddə seçilir, `report` — yalnız hesabat üçündür. |
+| `applicability` | enum | `sale`, `purchase`, `both`. |
+| `selection_group` | string/null | Eyni qrupdan sətirdə yalnız bir vergi seçilə bilər. |
+| `sequence` | integer | Hesablama və sıralama ardıcıllığı. |
+| `base_mode` | enum | `line_net` — sətrin xalis məbləği, `prior_additions` — əvvəlki vergilər daxil. |
+| `reporting_code` | string/null | Vergi hesabatı kodu. |
+| `posting_account_id` | UUID/null | Verginin yazıldığı hesab. |
+| `effective_from`, `effective_to` | date/null | Verginin qüvvədə olduğu dövr. |
+| `required_registrations` | array | Bu vergini istifadə etmək üçün tələb olunan vergi qeydiyyatları (məs. `vat`). |
+| `reason_required` | boolean | `zero_rated` və `exempt` vergilərdə azadolma səbəbi tələb olunur. |
+| `reasons` | array | Seçilə bilən azadolma səbəbləri: `code`, `label`, `legal_basis`. |
+
+## Siyahı parametrləri
+
+Vergilər tenantın lokalizasiya paketindən gəlir və yalnız oxunur. Siyahı səhifələnmir.
+
+- `document_date` — bu tarixdə qüvvədə olan vergilər (default: bu gün).
+- `direction` — `sale` və ya `purchase`; `both` olanlar da daxildir.
+- `usage` — `document` və ya `report`.
+- `filter[scheme]`, `filter[treatment]`, `filter[applicability]`, `filter[active]`, `filter[created_at]` — filtr. Formalar: `filter[f]=v`, `filter[f][value]=v&filter[f][operator]=gte`, `filter[f][from]=…&filter[f][to]=…`.
+- `archive_view` — `current` (default), `archived`, `all`.
 
 ## Endpointlər
 
-### Vergilər siyahısını al
+### Vergiləri siyahıla
 
 **Endpoint** · `GET /api/v1/taxes`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Verilən tarixdə və istiqamətdə seçilə bilən vergiləri ardıcıllıqla qaytarır.
 
 **İcazə** · `taxes.read`
 
@@ -54,18 +61,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
     "direction": "sale",
-    "document_date": "2026-09-22",
-    "usage": "document",
-    "filter": {
-      "direction": "sale",
-      "document_date": "2026-09-22",
-      "usage": "document"
-    }
+    "document_date": "2026-12-21",
+    "usage": "document"
   },
   "body": {}
 }
@@ -79,30 +81,42 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "message": null,
   "data": [
     {
-      "code": "DEMO",
-      "name": "Nümunə qeyd",
-      "package_code": "Nümunə dəyər",
-      "package_version": 1,
-      "effective_from": "Nümunə dəyər",
-      "effective_to": "Nümunə dəyər",
-      "is_statutory": true,
+      "id": "11111111-1111-4111-8111-111111111111",
+      "code": "az.vat.standard_18",
+      "name": "ƏDV 18%",
       "active": true,
-      "scheme": "Nümunə dəyər",
-      "treatment": "Nümunə dəyər"
+      "scheme": "vat",
+      "treatment": "standard",
+      "calculation_method": "percentage",
+      "rate": "18.0000",
+      "impact": "add",
+      "usage": "document",
+      "selection_group": "vat",
+      "applicability": "both",
+      "sequence": 10,
+      "base_mode": "line_net",
+      "reporting_code": null,
+      "posting_account_id": "22222222-2222-4222-8222-222222222222",
+      "label": "ƏDV 18%",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "required_registrations": [
+        "vat"
+      ],
+      "reason_required": false,
+      "reasons": []
     }
   ]
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
-
-### Vergilər qeydini oxu
+### Vergini oxu
 
 **Endpoint** · `GET /api/v1/taxes/{tax}`
 
-Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytarır.
+Bir vergini qaytarır. Siyahı ilə eyni `document_date`, `direction`, `usage` parametrlərini qəbul edir; vergi həmin şərtlərdə qüvvədə deyilsə `404` qaytarır.
 
 **İcazə** · `taxes.read`
 
@@ -111,20 +125,13 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
-    "tax": "22222222-2222-4222-8222-222222222222"
+    "tax": "11111111-1111-4111-8111-111111111111"
   },
   "query": {
-    "direction": "sale",
-    "document_date": "2026-09-22",
-    "usage": "document",
-    "filter": {
-      "direction": "sale",
-      "document_date": "2026-09-22",
-      "usage": "document"
-    }
+    "document_date": "2026-12-21"
   },
   "body": {}
 }
@@ -137,29 +144,70 @@ Cari istifadəçi və scope daxilində məlumatı dəyişiklik etmədən qaytar�
   "status": "success",
   "message": null,
   "data": {
-    "code": "DEMO",
-    "name": "Nümunə qeyd",
-    "package_code": "Nümunə dəyər",
-    "package_version": 1,
-    "effective_from": "Nümunə dəyər",
-    "effective_to": "Nümunə dəyər",
-    "is_statutory": true,
+    "id": "11111111-1111-4111-8111-111111111111",
+    "code": "az.vat.standard_18",
+    "name": "ƏDV 18%",
     "active": true,
-    "scheme": "Nümunə dəyər",
-    "treatment": "Nümunə dəyər",
-    "calculation_method": "Nümunə dəyər",
-    "rate": 1,
-    "impact": "Nümunə dəyər",
+    "scheme": "vat",
+    "treatment": "standard",
+    "calculation_method": "percentage",
+    "rate": "18.0000",
+    "impact": "add",
     "usage": "document",
-    "selection_group": "Nümunə dəyər",
-    "applicability": "Nümunə dəyər",
-    "sequence": 1,
-    "base_mode": "Nümunə dəyər"
+    "selection_group": "vat",
+    "applicability": "both",
+    "sequence": 10,
+    "base_mode": "line_net",
+    "reporting_code": null,
+    "posting_account_id": "22222222-2222-4222-8222-222222222222",
+    "label": "ƏDV 18%",
+    "effective_from": "2026-01-01",
+    "effective_to": null,
+    "required_registrations": [
+      "vat"
+    ],
+    "reason_required": false,
+    "reasons": []
   }
 }
 ```
 
-**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `404` — path-dəki qeyd cari tenant/scope daxilində tapılmır.
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.
 
-**Biznes təsiri** · Yoxdur; yalnız məlumat oxunur.
+### Vergini arxivlə və ya arxivdən çıxar
 
+**Endpoint** · `PATCH /api/v1/taxes/{record}/archive`
+
+`archived: true` qeydi arxivə göndərir, `false` geri qaytarır. Arxivdəki qeydlər siyahıda yalnız `archive_view=archived` və ya `all` ilə görünür.
+
+**İcazə** · `taxes.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "record": "11111111-1111-4111-8111-111111111111"
+  },
+  "query": {},
+  "body": {
+    "archived": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": null
+}
+```
+
+**Xətalar** · `401` — token etibarsızdır və ya yoxdur; `403` — tokenin bu əməliyyata icazəsi yoxdur; `404` — qeyd tapılmır; `422` — göndərilən məlumat yoxlamadan keçmir.

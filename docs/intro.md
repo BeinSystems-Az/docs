@@ -3,14 +3,16 @@ sidebar_position: 1
 title: Versiya və əsas URL
 ---
 
-# API versiyası və əsas URL
+# Versiya və əsas URL
 
-Tenant biznes endpoint-lərinin əsas prefix-i /api/v1-dir. Nümunə base URL:
+Bütün API sorğuları bu əsas ünvana göndərilir:
 
 ```text
-https://API_HOST/api/v1
+https://<api-host>/api/v1
 ```
 
-Public mağaza, POS aktivasiya, cihaz sinxronizasiyası və health endpoint-ləri ayrıca path və protokol istifadə edə bilər. Həmin endpoint-in resurs səhifəsində path, auth və nümunəni yoxlayın.
+`<api-host>` dəyəri inteqrasiya başlayanda sizə təqdim olunur. Sorğular və cavablar JSON formatındadır; `Accept: application/json` header-ini göndərin.
 
-Geriyə uyğun olmayan kontrakt dəyişikliyi yeni API versiyası və ya əvvəlcədən elan olunmuş köhnəlmə mərhələsi tələb edir.
+Onlayn mağaza üçün açıq (token tələb etməyən) endpoint-lər ayrıca `/api/store/v1/{store}/...` yolundadır və öz səhifələrində göstərilib.
+
+Geriyə uyğun olmayan dəyişiklik yalnız yeni API versiyası ilə və ya əvvəlcədən elan edilməklə edilir.

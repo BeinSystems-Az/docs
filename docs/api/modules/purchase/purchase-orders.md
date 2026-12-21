@@ -6,70 +6,76 @@ slug: /api/purchasing/orders
 # Alış sifarişləri
 
 :::info Kontekst
-`Bearer` JWT və ya integration token · `purchase_orders` permission-ları · tenant konteksti; oxuda `filter.branch_id`, yazmada body `branch_id` ilə filial seçimi
+Integration token · `purchase_orders.read/create/update/delete/confirm/cancel` · oxuda `filter[branch_id]`, yazmada body `branch_id` ilə filial seçimi
 :::
 
 ## Həyat dövrü
 
-- `draft` — redaktə olunan sifarişdir; stok və jurnal təsiri yoxdur.
-- `confirmed` — tədarük təsdiqlənib; vergi snapshot-ı alınır, stok və jurnal yaranmır.
-- `cancelled` — öhdəlik bağlanıb; aktiv törəmə sənəd keçidi bloklana bilər.
+- `draft` — qaralamadır; sərbəst redaktə olunur.
+- `confirmed` — sifariş təsdiqlənib; bundan sonra ona əsasən alış qəbzi yaradıla bilər. Stok hərəkəti yaratmır.
+- `cancelled` — sifariş ləğv edilib.
+
+`confirmed` və `cancelled` sifarişi yenidən `draft`-a qaytarmaq olar. Aktiv alış qəbzi olan sifariş dəyişdirilə, ləğv edilə və silinə bilməz.
+
+Təsdiq qaydası (workflow approval) qurulubsa, təsdiq və silmə sorğusu dərhal icra olunmur: cavab `202` olur və sənəd təsdiq gözləyir.
 
 ## Field-lər
 
-**Sənəd identifikasiyası.** `user_id` dəyişməyən yaradan User hesabıdır; `owner_id` dəyişdirilə və boş saxlanıla bilən cavabdeh Employee qeydidir. Keçid sxemində `owner_employee_id` eyni Employee dəyərini qaytarır; contract buraxılışından sonra bu alias çıxarılır. İstifadəçi ilə yaradılan sənəddə ilkin cavabdeh həmin istifadəçiyə bağlı aktiv əməkdaş olur. İnteqrasiya və fon əməliyyatında cavabdeh açıq seçilməyibsə boş qalır. İstifadəçi əməkdaş qeydinə bağlı deyilsə əl ilə sənəd yarada bilmir.
-
-Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cavabdehi kimi göstərilmir.
-
-
 | Field | Tip | Məna və istifadə |
 | --- | --- | --- |
-| `user_id` | UUID | Sənədi yaradan User hesabı; sistem tərəfindən təyin olunur və dəyişmir. |
-| `owner_employee_id` | UUID/null | Yalnız keçid sxemində `owner_id` ilə eyni Employee ID-sini qaytarır. |
-| `id` | UUID | Sifarişin dəyişməz texniki identifikatorudur. |
-| `name` | string | İstifadəçinin gördüyü sifariş nömrəsi/adıdır. |
-| `owner_id` | UUID/null | Cavabdeh əməkdaşın Employee ID-si; açıq seçilə, dəyişdirilə və təmizlənə bilər. |
-| `branch_id` | UUID/null | Yazma sorğusunda əməliyyat filialını seçir; response-da saxlanmış filialdır. |
-| `branch_name` | string/null | Response-da filialın görünən adıdır. |
-| `project_id` | UUID/null | Sifarişi layihə ilə əlaqələndirir. |
-| `project_name` | string/null | Response-da layihənin görünən adıdır. |
-| `supplier_id` | UUID | Malın alındığı təchizatçı Partner-dir. |
-| `supplier_name` | string/null | Response-da təchizatçının görünən adıdır. |
-| `stock_id` | UUID | Malın qəbul ediləcəyi anbardır. |
-| `stock_name` | string/null | Response-da anbarın görünən adıdır. |
-| `currency_id` | UUID/null | Sifariş valyutasını göstərir. |
-| `currency_code` | string/null | Response-da valyutanın kodudur. |
-| `currency_symbol` | string/null | Response-da valyutanın simvoludur. |
-| `date` | date/null | Sifarişin əməliyyat tarixidir. |
-| `description` | string/null | Sifarişin qeyd və şərtləridir. |
-| `items` | array | Məhsul, vahid, qablaşdırma, miqdar, qiymət və vergilərdir. |
-| `items[].id` | UUID/null | Mövcud sifariş sətrinin identifikatorudur; update-də məhsul əvəzinə istifadə oluna bilər. |
-| `items[].product_id` | UUID | Yeni sətirdə alınan məhsuldur. |
-| `items[].unit_id` | UUID/null | Sətirin ölçü vahididir. |
-| `items[].packaging_id` | UUID/null | Seçilmiş məhsul qablaşdırmasıdır. |
-| `items[].packaging_quantity` | decimal/null | Seçilmiş qablaşdırma sayıdır. |
-| `items[].quantity` | decimal | Sifariş miqdarıdır. |
-| `items[].price` | decimal | Faktiki vahid qiymətidir. |
-| `items[].base_price` | decimal/null | Endirimdən əvvəlki baza qiymətidir. |
-| `items[].discount` | decimal/null | Sətir endirim dəyəridir. |
-| `items[].taxes` | array/null | Vergi identifikatoru və optional `reason_code` seçimləridir. |
-| `global_discount_type` | enum | Endirimin percent və ya fixed olmasını seçir. |
-| `global_discount_value` | decimal | Sənəd üzrə endirim məbləğini və ya faizini saxlayır. |
-| `global_discount_amount` | decimal | Response-da hesablanmış ümumi endirimdir. |
-| `total_quantity` | decimal/null | Response-da sifarişin ümumi miqdarıdır. |
-| `total_net` | decimal/null | Response-da vergisiz yekun məbləğdir. |
-| `total_tax` | decimal/null | Response-da ümumi vergi məbləğidir. |
-| `total_gross` | decimal/null | Response-da vergi və endirimdən sonrakı yekundur. |
-| `state` | enum | `draft`, `confirmed`, `cancelled` lifecycle vəziyyətidir. |
-| `state_color` | string | Response-da cari state rəngidir. |
-| `states` | array | Response-da statusbar üçün mümkün state dəyərləridir. |
-| `version` | integer | Sifarişin document versiyasıdır. |
-| `tax_totals` | array | Detail response-da vergi xülasəsidir. |
-| `ledger_items` | array | Detail response-da maliyyə proyeksiyasıdır; sifariş özü jurnal post etmir. |
-| `action_availability` | object | Cari vəziyyətdə icazəli action-ları göstərir. |
-| `customFields` | object | Tenant-a məxsus dinamik sahələri qəbul edir; response-da onların açarları root səviyyəsində qaytarılır. |
-| `created_at` | datetime/null | Yaradılma vaxtıdır. |
-| `updated_at` | datetime/null | Son dəyişiklik vaxtıdır. |
+| `id` | UUID | Sifarişin identifikatorudur. |
+| `name` | string | Sifariş nömrəsidir; göndərilməsə avtomatik verilir. |
+| `supplier_id` | UUID | Təchizatçı (partner). Yaradanda və yeniləyəndə məcburidir. |
+| `supplier_name` | string/null | Response-da təchizatçının adıdır. |
+| `stock_id` | UUID | Malın qəbul ediləcəyi anbar. Məcburidir. |
+| `stock_name` | string/null | Response-da anbarın adıdır. |
+| `branch_id` | UUID/null | Filial. |
+| `branch_name` | string/null | Response-da filialın adıdır. |
+| `project_id` | UUID/null | Layihə. |
+| `project_name` | string/null | Response-da layihənin adıdır. |
+| `currency_id` | UUID/null | Valyuta; göndərilməsə standart valyuta götürülür. |
+| `currency_code` | string/null | Response-da valyuta kodudur. |
+| `owner_id` | UUID/null | Cavabdeh əməkdaşın (Employee) ID-si. |
+| `owner_name` | string/null | Response-da cavabdeh əməkdaşın adıdır. |
+| `department_id` | UUID/null | Şöbə; göndərilməsə cavabdeh əməkdaşın şöbəsi götürülür. |
+| `user_id` | UUID | Sənədi yaradan istifadəçi; avtomatik təyin olunur. |
+| `date` | datetime/null | Sifariş tarixi. |
+| `description` | string/null | Qeyd, maksimum 300 simvol. |
+| `price_tax_mode` | enum/null | `excluded` — qiymətə vergi daxil deyil, `included` — daxildir. |
+| `global_discount_type` | enum/null | Sənəd endirimi növü: `percent` və ya `fixed`. |
+| `global_discount_value` | decimal/null | Sənəd endiriminin faizi və ya məbləği. |
+| `global_discount_amount` | decimal | Response-da hesablanmış sənəd endirimi. |
+| `items` | array | Sifariş sətirləri. |
+| `items[].id` | UUID | Mövcud sətrin ID-si; yeniləmədə sətri saxlamaq üçün göndərilir. |
+| `items[].product_id` | UUID | Məhsul. Yeni sətirdə məcburidir. |
+| `items[].expense_category_id` | UUID/null | Xərc kateqoriyası (məhsulsuz xərc sətri üçün). |
+| `items[].unit_id` | UUID/null | Ölçü vahidi; göndərilməsə məhsulun vahidi götürülür. |
+| `items[].packaging_id` | UUID/null | Qablaşdırma; seçilibsə `quantity` qablaşdırma sayı kimi oxunur. |
+| `items[].packaging_quantity` | decimal/null | Qablaşdırma sayı. |
+| `items[].quantity` | decimal | Miqdar. Məcburidir. |
+| `items[].price` | decimal | Vahid qiyməti (≥ 0). Məcburidir. |
+| `items[].base_price` | decimal/null | Endirimdən əvvəlki qiymət. |
+| `items[].discount` | decimal/null | Sətir endirimi. |
+| `items[].taxes` | array/null | Vergilər: `[{ "id": "<tax-id>", "reason_code": null }]`. |
+| `items[].net_amount` / `tax_amount` / `gross_amount` | decimal | Response-da sətir məbləğləri. |
+| `total_quantity` | decimal/null | Response-da ümumi miqdar. |
+| `total_net` | decimal/null | Response-da vergisiz cəm. |
+| `total_tax` | decimal/null | Response-da vergi cəmi. |
+| `total_gross` | decimal/null | Response-da yekun məbləğ. |
+| `state` | enum | `draft`, `confirmed`, `cancelled`. |
+| `version` | integer | Sənədin versiyası; hər dəyişiklikdə artır. |
+| `payment_status` | string | Response-da ödəniş vəziyyəti (`unpaid`, `partial`, `paid` və s.). |
+| `paid_amount` | decimal/null | Response-da ödənilmiş məbləğ. |
+| `remaining_amount` | decimal/null | Response-da qalıq məbləğ. |
+| `quantity_received_posted` | decimal | Detail response-da təsdiqlənmiş qəbzlərlə alınmış miqdar. |
+| `quantity_available_to_receive` | decimal | Detail response-da hələ qəbul edilə bilən miqdar. |
+| `receipt_posting_status` | enum | Detail response-da qəbul vəziyyəti: `none`, `partial`, `full`. |
+| `tax_totals` | array | Detail response-da vergi xülasəsi. |
+| `action_availability` | object | Detail response-da növbəti addımların mümkünlüyü (`create_payment`, `create_purchase_receipt`). |
+| `workflow_approval` | object/null | `GET` detail-də təsdiq axınının vəziyyəti. |
+| `is_archived` | boolean | Sənədin arxivdə olub-olmaması. |
+| `customFields` | object | Şirkətə məxsus əlavə sahələr; response-da açarları kök səviyyədə qaytarılır. |
+| `created_at` / `updated_at` | datetime | Yaradılma və son dəyişiklik vaxtı. |
 
 ## Endpointlər
 
@@ -77,22 +83,32 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
 
 **Endpoint** · `GET /api/v1/purchase-orders`
 
+Sifarişləri səhifələrlə qaytarır. Filterlər: `q` (axtarış), `state`, `supplier_id`, `stock_id`, `currency_id`, `date_from`, `date_to` (`YYYY-MM-DD`), `filter[payment_status]`, `archive_view` (`current` — standart, `archived`, `all`), `sort` (məs. `-date`). Siyahı sətirləri qısa formadadır (sətirlərsiz); `meta.totals` filterə düşən bütün sənədlərin cəmini verir.
+
+**İcazə** · `purchase_orders.read`
+
 **Request JSON**
+
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {},
   "query": {
-    "q": "PO-2026",
+    "state": "confirmed",
+    "supplier_id": "33333333-3333-4333-8333-333333333333",
+    "date_from": "2026-12-01",
+    "date_to": "2026-12-31",
     "page": 1,
     "per_page": 25
   },
   "body": {}
 }
 ```
+
 **Response JSON · `200`**
+
 ```json
 {
   "status": "success",
@@ -102,52 +118,79 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
       "id": "22222222-2222-4222-8222-222222222222",
       "name": "PO-2026-0001",
       "supplier_id": "33333333-3333-4333-8333-333333333333",
+      "supplier_name": "Demo təchizatçı",
       "stock_id": "44444444-4444-4444-8444-444444444444",
-      "state": "draft",
-      "total_gross": "180.00"
+      "stock_name": "Əsas anbar",
+      "state": "confirmed",
+      "date": "2026-12-15T00:00:00+04:00",
+      "total_gross": "180.0000",
+      "payment_status": "unpaid",
+      "paid_amount": "0.0000",
+      "remaining_amount": "180.0000"
     }
   ],
   "links": {
+    "first": "https://<api-host>/api/v1/purchase-orders?page=1",
+    "last": "https://<api-host>/api/v1/purchase-orders?page=1",
     "prev": null,
     "next": null
   },
   "meta": {
     "current_page": 1,
+    "last_page": 1,
     "per_page": 25,
-    "total": 1
+    "total": 1,
+    "totals": {
+      "total_gross": "180.0000"
+    }
   }
 }
 ```
-**Xətalar** · `401/403` — giriş və ya permission xətası. **Biznes təsiri** · Yoxdur.
+
+**Xətalar** · `401/403` — giriş və ya icazə; `422` — filter dəyəri yanlışdır.
 
 ### Sifariş yarat
 
 **Endpoint** · `POST /api/v1/purchase-orders`
 
+Yeni sifariş `draft` vəziyyətində yaradılır. `X-Document-Action: post` header-i göndərilərsə, sifariş yaradılıb dərhal təsdiqlənir (bunun üçün `purchase_orders.confirm` icazəsi də lazımdır).
+
+**İcazə** · `purchase_orders.create`
+
 **Request JSON**
+
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {},
   "query": {},
   "body": {
     "supplier_id": "33333333-3333-4333-8333-333333333333",
     "stock_id": "44444444-4444-4444-8444-444444444444",
-    "currency_id": "55555555-5555-4555-8555-555555555555",
+    "branch_id": "55555555-5555-4555-8555-555555555555",
+    "currency_id": "66666666-6666-4666-8666-666666666666",
     "owner_id": "77777777-7777-4777-8777-777777777777",
+    "date": "2026-12-15",
+    "price_tax_mode": "excluded",
     "items": [
       {
-        "product_id": "66666666-6666-4666-8666-666666666666",
+        "product_id": "88888888-8888-4888-8888-888888888888",
         "quantity": 10,
-        "price": 18
+        "price": 18,
+        "taxes": [
+          { "id": "99999999-9999-4999-8999-999999999999" }
+        ]
       }
     ]
   }
 }
 ```
+
 **Response JSON · `200`**
+
 ```json
 {
   "status": "success",
@@ -155,37 +198,58 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
     "name": "PO-2026-0001",
-    "user_id": "88888888-8888-4888-8888-888888888888",
+    "supplier_id": "33333333-3333-4333-8333-333333333333",
+    "supplier_name": "Demo təchizatçı",
+    "stock_id": "44444444-4444-4444-8444-444444444444",
+    "stock_name": "Əsas anbar",
     "owner_id": "77777777-7777-4777-8777-777777777777",
     "owner_name": "Nümunə Əməkdaş",
-    "owner_employee_id": "77777777-7777-4777-8777-777777777777",
     "state": "draft",
+    "version": 1,
     "items": [
       {
-        "product_id": "66666666-6666-4666-8666-666666666666",
-        "quantity": "10",
-        "price": "18.00"
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "product_id": "88888888-8888-4888-8888-888888888888",
+        "product_name": "Arabica qəhvə",
+        "unit_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "unit_name": "kq",
+        "quantity": "10.0000",
+        "price": "18.0000",
+        "net_amount": "180.0000",
+        "tax_amount": "32.4000",
+        "gross_amount": "212.4000"
       }
     ],
-    "total_gross": "180.00",
+    "total_net": "180.0000",
+    "total_tax": "32.4000",
+    "total_gross": "212.4000",
+    "receipt_posting_status": "none",
     "action_availability": {
-      "confirm": true,
-      "update": true
+      "create_payment": { "enabled": true, "reason": null },
+      "create_purchase_receipt": { "enabled": false, "reason": "Mənbə sənəd təsdiqlənməyib." }
     }
   }
 }
 ```
-**Xətalar** · `403` — create permission yoxdur; `422` — validation keçmir. **Biznes təsiri** · Stok və jurnal yaranmır.
+
+`X-Document-Action: post` ilə cavab `{ "data": {...}, "meta": { "completed_action": "post" } }` formasında gəlir; təsdiq gözləyirsə status `202`, `completed_action` isə `null` olur.
+
+**Xətalar** · `401/403` — giriş və ya icazə; `422` — validation keçmir.
 
 ### Sifarişi oxu
 
 **Endpoint** · `GET /api/v1/purchase-orders/{purchase_order}`
 
+Sifarişi sətirləri, qəbul vəziyyəti və təsdiq axını ilə qaytarır.
+
+**İcazə** · `purchase_orders.read`
+
 **Request JSON**
+
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>"
   },
   "path": {
     "purchase_order": "22222222-2222-4222-8222-222222222222"
@@ -194,7 +258,9 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   "body": {}
 }
 ```
+
 **Response JSON · `200`**
+
 ```json
 {
   "status": "success",
@@ -204,29 +270,43 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
     "name": "PO-2026-0001",
     "supplier_name": "Demo təchizatçı",
     "stock_name": "Əsas anbar",
-    "state": "draft",
+    "state": "confirmed",
     "items": [
       {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "product_id": "88888888-8888-4888-8888-888888888888",
         "product_name": "Arabica qəhvə",
-        "quantity": "10",
-        "price": "18.00"
+        "quantity": "10.0000",
+        "price": "18.0000"
       }
     ],
-    "total_gross": "180.00"
+    "total_gross": "212.4000",
+    "quantity_received_posted": "4.00000000",
+    "quantity_available_to_receive": "6.00000000",
+    "receipt_posting_status": "partial",
+    "payment_status": "unpaid",
+    "workflow_approval": null
   }
 }
 ```
-**Xətalar** · `403` — read permission yoxdur; `404` — sifariş tapılmır. **Biznes təsiri** · Yoxdur.
+
+**Xətalar** · `401/403` — giriş və ya icazə; `404` — sifariş tapılmır.
 
 ### Sifarişi yenilə
 
 **Endpoint** · `PUT|PATCH /api/v1/purchase-orders/{purchase_order}`
 
+`draft` və ya `confirmed` sifarişi yeniləyir. `supplier_id` və `stock_id` hər sorğuda göndərilməlidir; `items` göndərilərsə, sətirlər tam əvəz olunur (saxlanacaq sətirlər `id` ilə göndərilir). `X-Document-Action: post` ilə yeniləyib təsdiqləmək olar.
+
+**İcazə** · `purchase_orders.update`
+
 **Request JSON**
+
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "purchase_order": "22222222-2222-4222-8222-222222222222"
@@ -237,7 +317,7 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
     "stock_id": "44444444-4444-4444-8444-444444444444",
     "items": [
       {
-        "product_id": "66666666-6666-4666-8666-666666666666",
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         "quantity": 12,
         "price": 18
       }
@@ -245,7 +325,9 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   }
 }
 ```
+
 **Response JSON · `200`**
+
 ```json
 {
   "status": "success",
@@ -253,23 +335,30 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
     "state": "draft",
-    "total_quantity": "12",
-    "total_gross": "216.00",
+    "total_quantity": "12.0000",
+    "total_gross": "254.8800",
     "version": 2
   }
 }
 ```
-**Xətalar** · `404` — tapılmır; `409/422` — state/törəmə sənəd bloklayır. **Biznes təsiri** · Tədarük öhdəliyi dəyişir; stok/jurnal yoxdur.
+
+**Xətalar** · `401/403` — giriş və ya icazə; `404` — tapılmır; `422` — validation keçmir, vəziyyət uyğun deyil və ya sifarişin aktiv qəbzi var.
 
 ### Sifarişi sil
 
 **Endpoint** · `DELETE /api/v1/purchase-orders/{purchase_order}`
 
+Sifarişi silir. Ödənişi və ya aktiv qəbzi olan sifariş silinmir. Silmə üçün təsdiq qaydası varsa, cavab `202` olur.
+
+**İcazə** · `purchase_orders.delete`
+
 **Request JSON**
+
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "purchase_order": "22222222-2222-4222-8222-222222222222"
@@ -278,7 +367,9 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   "body": {}
 }
 ```
+
 **Response JSON · `200`**
+
 ```json
 {
   "status": "success",
@@ -286,17 +377,24 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   "data": null
 }
 ```
-**Xətalar** · `404` — tapılmır; `409/422` — bağlı sənəd bloklayır. **Biznes təsiri** · Sifariş arxivlənir.
 
-### Sifarişin state-ni dəyiş
+**Xətalar** · `401/403` — giriş və ya icazə; `404` — tapılmır; `422` — bağlı sənəd silməyə icazə vermir.
+
+### Sifarişin vəziyyətini dəyiş
 
 **Endpoint** · `PATCH /api/v1/purchase-orders/{purchaseOrderId}/state`
 
+Sifarişi təsdiqləyir (`confirmed`), ləğv edir (`cancelled`) və ya qaralamaya qaytarır (`draft`). Təsdiq qaydası varsa, `confirmed` sorğusu `202` qaytarır və sənəd təsdiq gözləyir.
+
+**İcazə** · `confirmed` üçün `purchase_orders.confirm`; `cancelled` və `draft` üçün `purchase_orders.cancel`
+
 **Request JSON**
+
 ```json
 {
   "headers": {
-    "Authorization": "Bearer eyJhbGciOiJSUzI1NiJ9.synthetic"
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
   },
   "path": {
     "purchaseOrderId": "22222222-2222-4222-8222-222222222222"
@@ -307,7 +405,9 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   }
 }
 ```
+
 **Response JSON · `200`**
+
 ```json
 {
   "status": "success",
@@ -315,12 +415,51 @@ Köhnə User əlaqəsi keçid sxemində yalnız daxili saxlanılır və API cava
   "data": {
     "id": "22222222-2222-4222-8222-222222222222",
     "state": "confirmed",
-    "total_gross": "180.00",
+    "total_gross": "212.4000",
     "action_availability": {
-      "cancel": true,
-      "update": true
+      "create_payment": { "enabled": true, "reason": null },
+      "create_purchase_receipt": { "enabled": true, "reason": null }
     }
   }
 }
 ```
-**Xətalar** · `404` — tapılmır; `409/422` — keçid uyğun deyil. **Biznes təsiri** · `confirmed` vergi snapshot-ı yaradır, stok/jurnal yaratmır.
+
+**Xətalar** · `401/403` — giriş və ya icazə; `404` — tapılmır; `422` — keçid mümkün deyil (məs. aktiv qəbz var).
+
+### Arxivlə və ya arxivdən çıxar
+
+**Endpoint** · `PATCH /api/v1/purchase-orders/{record}/archive`
+
+Sifarişi siyahıdan gizlədir (`archived: true`) və ya geri qaytarır (`archived: false`). Arxivdəki sənədlər `archive_view=archived` ilə görünür.
+
+**İcazə** · `purchase_orders.update`
+
+**Request JSON**
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer bei_int_<public-id>.<secret>",
+    "Idempotency-Key": "<unique-key>"
+  },
+  "path": {
+    "record": "22222222-2222-4222-8222-222222222222"
+  },
+  "query": {},
+  "body": {
+    "archived": true
+  }
+}
+```
+
+**Response JSON · `200`**
+
+```json
+{
+  "status": "success",
+  "message": null,
+  "data": null
+}
+```
+
+**Xətalar** · `401/403` — giriş və ya icazə; `404` — tapılmır; `422` — `archived` göndərilməyib.
