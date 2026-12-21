@@ -1,36 +1,61 @@
 ---
-title: BOM və formula yaratmaq
-sidebar_label: BOM və formulalar
+title: İstehsal tərkibi yaratmaq
+sidebar_label: Tərkiblər
 ---
 
-# BOM və formula yaratmaq
+# İstehsal tərkibi yaratmaq
 
-BOM və formula istehsal ediləcək məhsulu və onun üçün tələb olunan material tərkibini müəyyən edir. İstehsal sifarişində istifadə olunması üçün uyğun aktiv BOM-u saxlayın.
+Tərkib eyni istehsal üçün təkrar istifadə olunan materialları, hazır məhsulları və maya paylarını saxlayır. Faktiki material sərfi və hazır məhsul qəbulu [istehsal sənədində](productions.md) aparılır.
 
 ## İstifadə qaydası
 
-1. **İstehsalat → Məlumat kitabçası → BOM və formulalar** səhifəsini açıb **Yeni** seçin.
-2. İstehsal ediləcək məhsulu və reseptin çıxış miqdarını seçin.
-3. Material sətirlərinə komponentləri və hər çıxış miqdarı üçün tələb olunan sərfi daxil edin.
-4. Sətir cəmlərini yoxlayıb BOM-u yadda saxlayın və istifadə olunacaqsa aktiv edin.
-5. **İstehsal sifarişləri** formasında BOM-u seçib gələn material tərkibini nəzərdən keçirin.
+### Yeni tərkib açın
 
-   > **Şəkil əlavə ediləcək —** `media/user-guide/manufacturing/boms/images/screen-01.png`: Hazır məhsul/çıxış miqdarı və material komponentləri olan BOM.
+1. **İstehsalat → Tərkiblər** səhifəsini açıb **Yeni** seçin.
+2. **Filial**, **Ad** və **Kod** sahələrini doldurun. Adı «1 stol üçün tərkib» yazmaq miqdarların hansı həcm üçün hazırlandığını göstərir.
+3. Mərhələli istehsal istifadə edirsinizsə **İstehsal marşrutu** seçin. Bu imkan şirkətdə aktiv olmalıdır; marşrutu əvvəl [İstehsal marşrutları](routings.md) səhifəsində hazırlayın. Sadə istehsal üçün marşrut məcburi deyil.
+
+### Material və hazır məhsulları daxil edin
+
+4. **Materiallar** tabında sərf ediləcək komponenti, ölçü vahidini və miqdarı yazın. Ən azı bir material olmalıdır.
+5. **Çıxışlar və maya bölgüsü** tabında alınacaq məhsulları, miqdarlarını və maya paylarını daxil edin. Ən azı bir hazır məhsul və cəmi **100%** maya payı tələb olunur.
+6. Eyni hazır məhsulu öz tərkibinin materialı kimi seçməyin. Material və çıxışın miqdarı və ölçü vahidi fərqli ola bilər.
+
+> **Şəkil əlavə ediləcək —** `media/user-guide/manufacturing/boms/images/screen-01.png`: Tərkibin adı, material sətirləri, hazır məhsullar və maya payları.
+
+### Saxlayıb istehsalda istifadə edin
+
+7. Formanı saxlayın və tərkibin siyahıda göründüyünü yoxlayın.
+8. [İstehsal sənədində](productions.md) **Tərkib** sahəsindən bu qeydi seçin. Materiallar və hazır məhsullar sənədə köçürülür. Marşrut bağlanıbsa, mərhələ planı da həmin marşrutdan gəlir.
+9. Miqdarlar olduğu kimi köçürülür. Məsələn, 1 stol üçün tərkiblə 100 stol hazırlayırsınızsa, material və çıxış miqdarlarını faktiki həcmə uyğunlaşdırın.
+
+Tərkibi dəyişdikdən sonra əvvəl saxlanmış istehsalı düzəltmək üçün həmin sənədi açın. Düzəliş imkanı sənədin vəziyyətindən və icazənizdən asılıdır.
 
 ## Lüğət
 
 | Termin | Bu səhifədəki mənası |
 | --- | --- |
-| BOM | Məhsul istehsalı üçün materialların və miqdarların siyahısıdır. |
-| Komponent | İstehsalda sərf edilən xammal və ya yarımfabrikatdır. |
-| Çıxış miqdarı | BOM-un hansı hazır məhsul miqdarı üçün material sərfini göstərdiyini bildirir. |
+| Tərkib | Materialları, hazır məhsulları və maya paylarını birləşdirən təkrar istifadə olunan siyahıdır. |
+| Komponent | İstehsalda sərf ediləcək materialdır. |
+| Çıxış | İstehsal nəticəsində alınacaq hazır məhsuldur. |
+| Maya payı | Material mayasının həmin hazır məhsula ayrılan faizidir. |
+
+Ümumi terminlər üçün [Lüğət](../../../glossary.md) səhifəsinə baxın.
 
 ## FAQ
 
-### BOM dəyişəndə açıq sifarişlərin materialları dəyişir?
+### Tərkib seçmək istehsal üçün məcburidir?
 
-Mövcud sifarişdəki planı açıb yoxlayın; BOM dəyişikliyinin əvvəl yaradılmış sifarişə avtomatik tətbiq olunduğunu fərz etməyin.
+Xeyr. İstehsal sənədində material və hazır məhsul sətirlərini özünüz də doldura bilərsiniz.
 
-### BOM olmadan istehsal sifarişi açıla bilər?
+### Bir tərkibdə bir neçə hazır məhsul ola bilər?
 
-Sifariş formasında BOM-un məcburiliyini yoxlayın. İstifadə olunan istehsal prosesində tələb olunursa, əvvəl aktiv BOM yaradın.
+Bəli. Hər məhsulun miqdarını və maya payını daxil edin; payların cəmi 100% olmalıdır.
+
+### Tərkibdə məhsul miqdarını dəyişmək materialları avtomatik artırır?
+
+İstehsal sənədinə seçiləndə miqdarlar olduğu kimi köçürülür. İstehsal həcminə uyğun material və çıxış miqdarlarını həmin sənəddə yoxlayın.
+
+### Tərkibi dəyişəndə əvvəl yaradılmış istehsal dəyişir?
+
+Avtomatik yenilənmiş sayılmır. Mövcud istehsal sənədinin saxlanmış planını açıb yoxlayın; icra başlamış sənəddə plan dəyişiklikləri məhdudlaşa bilər.

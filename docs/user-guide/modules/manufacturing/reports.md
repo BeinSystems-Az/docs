@@ -1,6 +1,6 @@
 ---
 title: İstehsalat hesabatına baxmaq
-sidebar_label: İstehsalat hesabatları
+sidebar_label: Hesabatlar
 ---
 
 # İstehsalat hesabatına baxmaq
@@ -9,8 +9,8 @@ sidebar_label: İstehsalat hesabatları
 
 ## İstifadə qaydası
 
-1. **İstehsalat → İstehsalat hesabatları** səhifəsini açın.
-2. Hesabatın təklif etdiyi dövr, məhsul və sifariş filtrlərini seçin.
+1. **İstehsalat → Hesabatlar** səhifəsini açın.
+2. Yoxlamaq istədiyiniz hesabatı seçin. Hesabata uyğun filtrlərdən istifadə edərək nəticələri daraldın.
 3. Nəticəni yeniləyib plan miqdarı, material sərfi və faktiki çıxışı müqayisə edin.
 4. Fərqi araşdırmaq üçün mənbə istehsal sifarişini və onun material/çıxış qeydlərini açın.
 

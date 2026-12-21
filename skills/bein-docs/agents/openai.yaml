@@ -1,0 +1,4 @@
+interface:
+  display_name: "BEIN Documentation"
+  short_description: "Write verified BEIN ERP guides and API documentation"
+  default_prompt: "Use $bein-docs to update the relevant BEIN ERP documentation and verify the result."

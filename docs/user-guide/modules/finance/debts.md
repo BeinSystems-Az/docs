@@ -10,8 +10,8 @@ Borclar səhifəsi müştəri və təchizatçılar üzrə açıq hesablaşmalar�
 ## İstifadə qaydası
 
 1. **Maliyyə → Borclar** səhifəsini açın.
-2. Tərəfdaş və səhifədə mövcud olan tarix, istiqamət və status filtrlərini seçin.
-3. Debitor və kreditor məbləğlərini, açıq sənədləri və ödənişləri müqayisə edin.
+2. Cədvəli seçin. **Borclar** hər tərəfdaşın yekun borcunu, **Qarşılıqlı hesabat** isə seçilmiş tarix aralığında **İlk borc**, **Alınıb**, **Verilib** və **Son borc** məbləğlərini göstərir.
+3. Lazım olsa **Filtr** düyməsi ilə tərəfdaşı, kimin borclu olduğunu və ya tarix aralığını seçib **Axtar** düyməsini basın. Sənədləri görmək üçün sətri açın: **Üzləşmə aktı** açılacaq.
 4. Borcu bağlamaq üçün əlaqəli sənədi müəyyən edin, sonra **Ödənişlər** səhifəsində həmin tərəfdaş üçün uyğun daxilolma və ya məxaric ödənişi yaradın.
 
    > **Şəkil əlavə ediləcək —** `media/user-guide/finance/debts/images/screen-01.png`: Borc siyahısında tərəfdaş, açıq qalıq və mənbə hesablaşma.
@@ -22,7 +22,7 @@ Borclar səhifəsi müştəri və təchizatçılar üzrə açıq hesablaşmalar�
 | --- | --- |
 | Debitor borcu | Müştərinin şirkətə ödəməli olduğu açıq məbləğdir. |
 | Kreditor borcu | Şirkətin təchizatçıya ödəməli olduğu açıq məbləğdir. |
-| Açıq qalıq | Ödənişlə tam bağlanmamış hesablaşma məbləğidir. |
+| Son borc | İlk borc + Verilib − Alınıb. Müsbət məbləğ tərəfdaşın bizə, mənfi məbləğ bizim tərəfdaşa borcumuzdur. Satış, alış, qaytarma və ödənişlərin hamısı bu bir qalığa daxildir. |
 
 ## FAQ
 

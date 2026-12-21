@@ -9,7 +9,7 @@ Keyfiyyət planı məhsul və istehsal prosesində yoxlanacaq meyarları müəyy
 
 ## İstifadə qaydası
 
-1. **İstehsalat → Məlumat kitabçası → Keyfiyyət planları** səhifəsini açıb **Yeni** seçin.
+1. **Ayarlar → İstehsalat → Keyfiyyət planları** səhifəsini açıb **Yeni** seçin.
 2. Planı aid olduğu məhsul və ya proseslə əlaqələndirin.
 3. Yoxlama meyarlarını və formanın tələb etdiyi limit/ölçü məlumatlarını daxil edin.
 4. Planı yadda saxlayın və keyfiyyət yoxlaması yaradılarkən seçilə bildiyini yoxlayın.

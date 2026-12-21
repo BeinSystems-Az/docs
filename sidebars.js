@@ -253,12 +253,15 @@ module.exports = {
           {type: 'doc', id: 'user-guide/modules/finance/debts', label: 'Borclar'},
           {type: 'doc', id: 'user-guide/modules/finance/accounts', label: 'Hesablar'},
         ]},
-        {type: 'category', label: 'HR', collapsed: true, items: [
+        {type: 'category', label: 'İnsan resursları', collapsed: true, items: [
           {type: 'doc', id: 'user-guide/modules/hr/employees', label: 'Əməkdaşlar'},
+          {type: 'doc', id: 'user-guide/modules/hr/personnel-documents', label: 'Kadr sənədləri'},
           {type: 'doc', id: 'user-guide/modules/hr/attendance', label: 'Davamiyyət'},
-          {type: 'doc', id: 'user-guide/modules/hr/jobs', label: 'Vəzifələr'},
-          {type: 'doc', id: 'user-guide/modules/hr/departments', label: 'Şöbələr'},
-          {type: 'doc', id: 'user-guide/modules/hr/payroll', label: 'Maaşlar və ödənişlər'},
+          {type: 'doc', id: 'user-guide/modules/hr/payroll', label: 'Əməkhaqqı'},
+          {type: 'category', label: 'Konfiqurasiya', collapsed: true, items: [
+            {type: 'doc', id: 'user-guide/modules/hr/jobs', label: 'Vəzifələr'},
+            {type: 'doc', id: 'user-guide/modules/hr/departments', label: 'Şöbələr'},
+          ]},
         ]},
         {type: 'category', label: 'Mühasibatlıq', collapsed: true, items: [
           {type: 'doc', id: 'user-guide/modules/accounting/entries', label: 'Əməliyyat jurnalı'},
@@ -282,18 +285,49 @@ module.exports = {
         {type: 'category', label: 'Restoran', collapsed: true, items: [
           {type: 'doc', id: 'user-guide/modules/restaurant/tables', label: 'Masalar'},
         ]},
+        {type: 'category', label: 'Təhsil', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/lms/students', label: 'Tələbələr'},
+          {type: 'doc', id: 'user-guide/modules/lms/teachers', label: 'Müəllimlər'},
+          {type: 'doc', id: 'user-guide/modules/lms/courses', label: 'Kurslar'},
+          {type: 'doc', id: 'user-guide/modules/lms/applications', label: 'Müraciətlər'},
+          {type: 'doc', id: 'user-guide/modules/lms/classes', label: 'Qruplar'},
+          {type: 'doc', id: 'user-guide/modules/lms/enrollments', label: 'Tələbənin kursları'},
+          {type: 'doc', id: 'user-guide/modules/lms/study-cases', label: 'Təhsil işləri'},
+        ]},
+        {type: 'category', label: 'Parkinq', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/parking/panel', label: 'Parkinq paneli'},
+          {type: 'doc', id: 'user-guide/modules/parking/history', label: 'Giriş–çıxış tarixçəsi'},
+          {type: 'doc', id: 'user-guide/modules/parking/report', label: 'Hesabat'},
+          {type: 'doc', id: 'user-guide/modules/parking/guests', label: 'Qonaqlar'},
+          {type: 'doc', id: 'user-guide/modules/parking/periods', label: 'Müddətli tariflər'},
+          {type: 'doc', id: 'user-guide/modules/parking/lots', label: 'Parkinq sahələri'},
+          {type: 'doc', id: 'user-guide/modules/parking/tariffs', label: 'Tariflər'},
+          {type: 'doc', id: 'user-guide/modules/parking/access-points', label: 'Keçid nöqtələri'},
+        ]},
+        {type: 'category', label: 'Cihazlar', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/devices/device-list', label: 'Cihazlar'},
+          {type: 'doc', id: 'user-guide/modules/devices/activity', label: 'Hadisələr və əmrlər'},
+        ]},
+        {type: 'category', label: 'Ekspeditor', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/expeditor/expeditors', label: 'Ekspeditorlar'},
+          {type: 'doc', id: 'user-guide/modules/expeditor/handovers', label: 'Təhvil'},
+          {type: 'doc', id: 'user-guide/modules/expeditor/returns', label: 'Geri qəbul'},
+        ]},
+        {type: 'category', label: 'E-poçt', collapsed: true, items: [
+          {type: 'doc', id: 'user-guide/modules/mail/history', label: 'Tarixçə'},
+          {type: 'doc', id: 'user-guide/modules/mail/templates', label: 'Şablonlar'},
+          {type: 'doc', id: 'user-guide/modules/mail/settings', label: 'Mail ayarları'},
+        ]},
         {type: 'category', label: 'İstehsalat', collapsed: true, items: [
-          {type: 'doc', id: 'user-guide/modules/manufacturing/productions', label: 'İstehsal'},
+          {type: 'doc', id: 'user-guide/modules/manufacturing/productions', label: 'İstehsal sənədləri'},
           {type: 'doc', id: 'user-guide/modules/manufacturing/orders', label: 'İstehsal sifarişləri'},
-          {type: 'doc', id: 'user-guide/modules/manufacturing/reports', label: 'İstehsalat hesabatları'},
-          {type: 'doc', id: 'user-guide/modules/manufacturing/progress', label: 'İstehsalın gedişi'},
-          {type: 'doc', id: 'user-guide/modules/manufacturing/quality-inspections', label: 'Keyfiyyət yoxlamaları'},
-          {type: 'category', label: 'Məlumat kitabçası', collapsed: true, items: [
-            {type: 'doc', id: 'user-guide/modules/manufacturing/boms', label: 'BOM və formulalar'},
-            {type: 'doc', id: 'user-guide/modules/manufacturing/routings', label: 'Marşrutlar'},
-            {type: 'doc', id: 'user-guide/modules/manufacturing/work-centers', label: 'İş mərkəzləri'},
-            {type: 'doc', id: 'user-guide/modules/manufacturing/quality-plans', label: 'Keyfiyyət planları'},
+          {type: 'doc', id: 'user-guide/modules/manufacturing/boms', label: 'Tərkiblər'},
+          {type: 'category', label: 'İstehsal prosesləri', collapsed: true, items: [
+            {type: 'doc', id: 'user-guide/modules/manufacturing/processes', label: 'Proseslər'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/progress', label: 'Gediş'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/quality-inspections', label: 'Keyfiyyət yoxlamaları'},
           ]},
+          {type: 'doc', id: 'user-guide/modules/manufacturing/reports', label: 'Hesabatlar'},
         ]},
         {type: 'category', label: 'Ayarlar', collapsed: true, items: [
           {type: 'category', label: 'Sistem', collapsed: true, items: [
@@ -349,7 +383,10 @@ module.exports = {
             {type: 'doc', id: 'user-guide/modules/platform/settings/restaurant-general', label: 'Ayarlar'},
           ]},
           {type: 'category', label: 'İstehsalat', collapsed: true, items: [
-            {type: 'doc', id: 'user-guide/modules/platform/settings/manufacturing-general', label: 'Ayarlar'},
+            {type: 'doc', id: 'user-guide/modules/platform/settings/manufacturing-general', label: 'Ümumi ayarlar'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/routings', label: 'İstehsal marşrutları'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/work-centers', label: 'İş mərkəzləri'},
+            {type: 'doc', id: 'user-guide/modules/manufacturing/quality-plans', label: 'Keyfiyyət planları'},
           ]},
           {type: 'category', label: 'Təşkilat', collapsed: true, items: [
             {type: 'doc', id: 'user-guide/modules/platform/settings/company', label: 'Şirkət məlumatları'},
