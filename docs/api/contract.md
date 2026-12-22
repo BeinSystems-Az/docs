@@ -48,7 +48,7 @@ Nəticəni həmişə HTTP status kodu müəyyən edir:
 | Status | Mənası |
 | --- | --- |
 | `401` | Token yoxdur, yanlışdır, vaxtı bitib və ya ləğv edilib. |
-| `403` | Token-in istifadəçisinin bu əməliyyata və ya filiala icazəsi yoxdur. |
+| `403` | Token-in (rolunun və ya köhnə açarlarda bağlı istifadəçisinin) bu əməliyyata və ya filiala icazəsi yoxdur. |
 | `404` | Qeyd tapılmadı. |
 | `409` | Konflikt: qeydin vəziyyəti əməliyyata icazə vermir və ya `Idempotency-Key` yanlış istifadə olunub. |
 | `422` | Göndərilən məlumat yoxlamadan keçmədi. |
@@ -86,13 +86,15 @@ Dəyişiklik sorğusu cavabsız qalarsa (timeout, şəbəkə xətası), onu **ey
 
 - Əvvəlki sorğu tamamlanıbsa, ilk nəticə yenidən qaytarılır və cavabda `X-Idempotent-Replay: true` olur. Qeyd ikinci dəfə yaranmır.
 - Əvvəlki sorğu hələ işləyirsə, `409` və `IDEMPOTENCY_REQUEST_PROCESSING` kodu gəlir; bir az sonra təkrar edin.
-- Eyni açar fərqli body ilə göndərilərsə, `409` və `IDEMPOTENCY_KEY_REUSED` kodu gəlir.
+- Eyni açar fərqli body, istifadəçi, scope və ya filial konteksti ilə göndərilərsə, `409` və `IDEMPOTENCY_KEY_REUSED` kodu gəlir.
+- Tranzaksiya daxilindən qaytarılan `5xx` cavabı qəbzi bağlayır və replay zamanı `INTEGRATION_OPERATION_UNCERTAIN` kodu qaytarır; avtomatik yeni açarla təkrar yazmadan əvvəl ilkin əməliyyatın nəticəsini ERP-də yoxlayın.
+- Cari icazəni təhlükəsiz yenidən yoxlamaq mümkün olmayan mürəkkəb cavablarda `403` və `INTEGRATION_REPLAY_UNAVAILABLE` qaytarılır.
 
-Hər yeni əməliyyat üçün yeni açar yaradın.
+Hər yeni əməliyyat üçün yeni açar yaradın. Qəbzlər standart olaraq 24 saat saxlanır.
 
 ## Webhook-lar
 
-ERP-də baş verən dəyişiklikləri sizin HTTPS ünvanınıza göndərmək mümkündür. Webhook-u ERP administratoru **Şirkətim → İnteqrasiyalar** bölməsində qurur: ünvanı, hadisə növlərini və imza sirrini (signing secret) təyin edir.
+ERP-də baş verən dəyişiklikləri sizin HTTPS ünvanınıza göndərmək mümkündür. Webhook-u ERP administratoru **Tənzimləmələr → Sistem → Webhook-lar** bölməsində qurur: ünvanı (yalnız ictimai IPv4/IPv6 hədəfi), hadisə növlərini və imza sirrini (signing secret) təyin edir.
 
 Hər hadisə JSON body ilə `POST` sorğusu kimi gəlir. Header-lər:
 

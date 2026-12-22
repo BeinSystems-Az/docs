@@ -11,13 +11,13 @@ sidebar_label: İnteqrasiyalar
 
 ### REST API açarı yaradın
 
-1. **Şirkətim → İnteqrasiyalar** bölməsini açın və kataloqdan REST API bağlantısını seçin.
-2. Müştəri adını, ona bağlanacaq istifadəçini, lazım olduqda bitmə tarixini və dəqiqədə sorğu limitini daxil edin.
+1. **Tənzimləmələr → Sistem → API açarları** bölməsini açın və **Yeni** düyməsini sıxın.
+2. Açar adını, istifadə sahəsini (**Ümumi inteqrasiya** və ya **Bein Devices**), lazım olan rolları (və ya cihaz açarı üçün filialı), lazım olduqda bitmə tarixini və dəqiqədə sorğu limitini daxil edin. Yeni açara rol vermək üçün **Rollar və icazələri idarə etmək** hüququ tələb olunur.
 3. Açarı yaradın. Açılan pəncərədə tokeni dərhal kopyalayıb səlahiyyətli yerdə saxlayın; səhifəni bağladıqdan sonra gizli dəyər yenidən göstərilmir.
 
 ### Webhook bağlantısı yaradın
 
-4. Kataloqdan webhook bağlantısını seçin.
+4. **Tənzimləmələr → Sistem → Webhook-lar** bölməsini açın və **Yeni** düyməsini sıxın.
 5. Ad, HTTPS endpoint ünvanı və göndəriləcək hadisə nümunələrini daxil edin. İmza sirrini təyin edin, bağlantını aktiv saxlayın və yadda saxlayın.
 6. Test göndərişi ilə endpoint-in cavab verdiyini yoxlayın.
 
@@ -35,7 +35,7 @@ sidebar_label: İnteqrasiyalar
 
 | Termin | Bu səhifədəki mənası |
 | --- | --- |
-| Müştəri/API client | ERP API-sinə verilmiş istifadəçi və limitlə bağlanan inteqrasiya identifikatorudur. |
+| Müştəri/API client | ERP API-sinə verilmiş rol (və ya köhnə açarlarda istifadəçi) və sorğu limiti ilə işləyən inteqrasiya açarıdır. |
 | Token | API çağırışında istifadə edilən gizli açardır. |
 | Endpoint | Webhook məlumatını qəbul edən xarici URL-dir. |
 | Hadisə nümunəsi | Webhook-a hansı tip dəyişikliklərin göndəriləcəyini müəyyən edən filtrdir. |
